@@ -91,10 +91,12 @@ function tag(t) {
 // ---------- Outils réseau ----------
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const decode = (s) => s.replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').trim();
+const T0 = Date.now();
+const elapsed = () => (Date.now() - T0) / 60000; // minutes écoulées
 async function get(url, tries = 3) {
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OrbiMVP/2.0)' } });
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OrbiMVP/2.0)' }, signal: AbortSignal.timeout(20000) });
       if (r.ok) return await r.text();
       if (r.status === 429 || r.status >= 500) { await sleep(2500 * (i + 1)); continue; }
       return null;
@@ -127,31 +129,39 @@ async function gnewsEdition(gl, hl) {
   const xml = await get(`https://news.google.com/rss?hl=${hl}&gl=${gl}&ceid=${gl}:${ceidLang}`);
   return xml ? parseRss(xml) : [];
 }
-// Traduction gratuite des titres (service Google non officiel, secours : MyMemory)
+// Traduction gratuite des titres (service Google non officiel, secours : MyMemory).
+// Sécurités : délai max par requête, coupe-circuit si un service échoue, budget de temps global.
+// Si la traduction est impossible, les titres restent en langue originale (l'appli l'indique).
+const TR = { google: true, mymemory: true, gFails: 0 };
 async function translate(titles, lang) {
-  if (!titles.length) return [];
+  if (!titles.length || elapsed() > 8) return titles.map(() => null);
   if (titles.length > 8) { // par paquets de 8 titres (URL trop longue sinon)
     const out = [];
     for (let i = 0; i < titles.length; i += 8) out.push(...await translate(titles.slice(i, i + 8), lang));
     return out;
   }
-  try {
-    const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=fr&' + titles.map(t => 'q=' + encodeURIComponent(t)).join('&');
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-    if (r.ok) {
-      const j = await r.json();
-      const out = j.map(x => Array.isArray(x) ? x[0] : x);
-      if (out.length === titles.length && out.every(x => typeof x === 'string')) return out;
-    }
-  } catch { }
+  if (TR.google) {
+    try {
+      const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=fr&' + titles.map(t => 'q=' + encodeURIComponent(t)).join('&');
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(10000) });
+      if (r.ok) {
+        const out = (await r.json()).map(x => Array.isArray(x) ? x[0] : x);
+        if (out.length === titles.length && out.every(x => typeof x === 'string')) { TR.gFails = 0; return out; }
+      }
+    } catch { }
+    if (++TR.gFails >= 3) { TR.google = false; console.log('\n[traduction] service Google indisponible, passage au secours'); }
+  }
+  if (!TR.mymemory) return titles.map(() => null);
   const out = [];
   for (const t of titles) {
+    if (!TR.mymemory) { out.push(null); continue; }
     try {
-      const r = await fetch(`https://api.mymemory.translated.net/get?langpair=${lang.split('-')[0]}|fr&q=${encodeURIComponent(t)}`);
+      const r = await fetch(`https://api.mymemory.translated.net/get?langpair=${lang.split('-')[0]}|fr&q=${encodeURIComponent(t)}`, { signal: AbortSignal.timeout(8000) });
       const j = await r.json();
-      out.push(j?.responseData?.translatedText || null);
+      const txt = j?.responseData?.translatedText || '';
+      if (j?.responseStatus != 200 || /MYMEMORY WARNING|QUOTA/i.test(txt)) { TR.mymemory = false; console.log('\n[traduction] quota MyMemory atteint'); out.push(null); continue; }
+      out.push(txt);
     } catch { out.push(null); }
-    await sleep(300);
   }
   return out;
 }
