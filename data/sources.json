@@ -3,13 +3,15 @@
   "method": [
     "Orbi ne rédige ni ne réécrit aucun article : chaque titre renvoie vers l'article original, sur le site du média qui l'a publié.",
     "Presse francophone : on ne garde que les médias de la liste ci-dessous. Ce sont des rédactions professionnelles identifiées (presse nationale et régionale, audiovisuel public, agences de presse, grands médias internationaux en français). Tous les autres sites sont écartés automatiquement.",
-    "Presse locale : pour plus de 60 pays, on reprend les titres « À la une » de l'édition nationale de Google Actualités (par exemple NHK et Yomiuri au Japon, El Tiempo en Colombie). Ils sont traduits automatiquement en français, avec le titre original consultable.",
+    "Presse locale : pour 67 pays, on cherche dans l'édition nationale de Google Actualités les articles qui parlent du pays, dans la langue du pays. Ils sont traduits automatiquement en français, avec le titre original consultable. La liste des médias utilisés chaque jour est affichée plus bas.",
+    "Filtres appliqués à la presse locale : on retire les grands médias internationaux (BBC, CNN, Bloomberg…), les sites qui ne sont pas de la presse (encyclopédies, réseaux sociaux, ministères, fédérations), les communiqués de presse et les sites boursiers. La première sélection est faite par Google Actualités, qui exige des éditeurs transparence et contenus d'actualité originaux.",
     "Confirmé par plusieurs médias : quand plusieurs médias traitent le même événement, on les regroupe en une seule ligne et on affiche leur nombre. C'est ce que font la plupart des lecteurs pour vérifier une info.",
     "Le tri par thème et le repérage des bonnes nouvelles sont automatiques (mots-clés) : ils peuvent parfois se tromper.",
     "Les fiches géopolitiques, le mercato et les rachats sont rédigés à la main à partir d'articles de presse cités dans chaque fiche."
   ],
   "limits": [
-    "Dans les pays où la presse n'est pas libre, les médias locaux peuvent être contrôlés par l'État. C'est indiqué par le badge « Média local » : à lire avec recul.",
+    "Dans les pays où la presse n'est pas libre, les médias locaux peuvent être contrôlés par l'État. Ils portent le badge 📍 (média local) : à lire avec recul, et à croiser avec la presse francophone affichée au-dessus.",
+    "La presse locale n'a pas encore de liste validée pays par pays comme la presse francophone : c'est la prochaine étape (voir la feuille de route).",
     "La traduction automatique peut être imparfaite : le titre original reste affiché en dessous.",
     "MVP étudiant : les flux Google Actualités sont prévus pour un usage personnel et non commercial. Une version commerciale utiliserait des flux sous licence."
   ],
