@@ -1,89 +1,276 @@
 // =============================================================
 //  Collecte quotidienne des données (lancée chaque matin par GitHub Actions)
-//  - Actualités par pays : Google Actualités (flux RSS, en français)
-//  - Classements de foot : API publique ESPN
-//  - Actus liées aux zones de tension : Google Actualités
-//  Résultat : data/daily.json (résumé) + data/news/<PAYS>.json (lus par le site)
-//  Usage : node scripts/update-data.mjs
+//  1. Presse francophone : Google Actualités (fr), ne garde QUE les médias reconnus (data/sources.json)
+//  2. Presse locale : édition nationale de Google Actualités, titres traduits en français
+//  3. Thèmes (santé, sciences, musique, animaux…) et sports : flux thématiques + tri par mots-clés
+//  4. Regroupement des articles qui parlent du même événement (« confirmé par X médias »)
+//  5. Classements de foot (ESPN), actus des zones de tension et des rachats
+//  Résultat : data/daily.json (résumé) + data/news/<PAYS>.json (lu au clic)
+//  Usage : node scripts/update-data.mjs  [--quick pour tester sur 12 pays]
 // =============================================================
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const countries = JSON.parse(readFileSync(ROOT + 'scripts/countries.json', 'utf8'));
-const geopolitics = JSON.parse(readFileSync(ROOT + 'data/geopolitics.json', 'utf8'));
-const deals = JSON.parse(readFileSync(ROOT + 'data/business.json', 'utf8'));
-const QUICK = process.argv.includes('--quick'); // pour tester : 12 pays seulement
+const J = (p) => JSON.parse(readFileSync(ROOT + p, 'utf8'));
+const countries = J('scripts/countries.json');
+const geopolitics = J('data/geopolitics.json');
+const deals = J('data/business.json');
+const SRC = J('data/sources.json');
+const QUICK = process.argv.includes('--quick');
 
-// ---------- Termes de recherche (quand le nom seul est ambigu) ----------
+// ---------- Médias reconnus ----------
+const TRUSTED = SRC.trusted.flatMap(g => g.names).map(n => n.toLowerCase());
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'");
+const TRUSTED_N = TRUSTED.map(norm);
+function isTrusted(source) {
+  const s = norm(source || '');
+  return TRUSTED_N.some(n => n.length <= 4
+    ? s === n || s.startsWith(n + ' ') || s.endsWith(' ' + n)
+    : s === n || s.includes(n));
+}
+
+// ---------- Termes de recherche par pays ----------
 const QUERY = {
   US: '"États-Unis"', GB: '"Royaume-Uni"', CD: '(RDC OR "RD Congo")', CG: '"Congo-Brazzaville"',
   PS: '(Gaza OR Cisjordanie OR Palestiniens)', MM: 'Birmanie', KR: '"Corée du Sud"', KP: '"Corée du Nord"',
   CI: '"Côte d\'Ivoire"', EH: '"Sahara occidental"', SV: '"Salvador" Bukele', GE: 'Géorgie Tbilissi',
-  NE: 'Niger -Nigeria', GN: '"Guinée" Conakry', TF: '"Terres australes"', CY: 'Chypre', 'CY-N': '"Chypre du Nord"',
-  AQ: 'Antarctique', FK: 'Malouines', TL: '"Timor oriental"', SZ: 'Eswatini', CZ: '(Tchéquie OR "République tchèque")',
+  NE: 'Niger -Nigeria', GN: '"Guinée" Conakry', TF: '"Terres australes"', 'CY-N': '"Chypre du Nord"',
+  AQ: 'Antarctique', FK: 'Malouines', TL: '"Timor oriental"', CZ: '(Tchéquie OR "République tchèque")',
   AE: '"Émirats arabes unis"', SA: '"Arabie saoudite"', ZA: '"Afrique du Sud"', NZ: '"Nouvelle-Zélande"',
-  JO: 'Jordanie', SS: '"Soudan du Sud"', SD: 'Soudan -"Soudan du Sud"',
+  SS: '"Soudan du Sud"', SD: 'Soudan -"Soudan du Sud"',
 };
-const q = (c) => QUERY[c.iso] || (c.name.includes(' ') || c.name.includes('-') ? `"${c.name}"` : c.name);
+const q = (c) => QUERY[c.iso] || (/[\s-]/.test(c.name) ? `"${c.name}"` : c.name);
 
-// ---------- Classement automatique des titres ----------
-const RX = {
-  geo: /guerre|conflit|arm[ée]e|militaire|soldat|frapp|bombard|missile|drone|attaque|otage|cessez-le-feu|sanction|diplomat|sommet|n[ée]gociation|[ée]lection|coup d'[ÉE]tat|rebelle|terror|jihad|djihad|r[ée]fugi|fronti[èe]re|nucl[ée]aire|OTAN|ONU|tension|blocus|invasion|offensive|manifest|r[ée]pression|ministre|pr[ée]sident/i,
-  eco: /entreprise|rachat|rach[èe]te|acquisition|fusion|milliard|bourse|PIB|inflation|[ée]conomi|croissance|investiss|usine|emploi|licenci|march[ée]|export|douane|droits de douane|tarif|start-?up|PDG|chiffre d'affaires|banque|p[ée]trole|gaz|industri|commerce|budget|dette|taux|salari/i,
-  foot: /football|\bfoot\b|ligue 1|premier league|liga|serie a|bundesliga|ligue des champions|mercato|attaquant|milieu|d[ée]fenseur|gardien|entra[îi]neur|s[ée]lection(neur)?|coupe du monde|\bCAN\b|ballon d'or|\bbut(s)?\b|PSG|OM\b|Real Madrid|Bar[çc]a/i,
+// ---------- Thèmes (appliqués aux titres en français) ----------
+const TH = {
+  geo: /guerre|conflit|arm[ée]e|militaire|soldat|frapp|bombard|missile|drone|attaque|otage|cessez-le-feu|sanction|diplomat|sommet|n[ée]gociation|coup d'[ée]tat|rebelle|terror|jihad|djihad|r[ée]fugi|fronti[èe]re|nucl[ée]aire|otan|\bonu\b|blocus|invasion|offensive|annexion/i,
+  politique: /[ée]lection|[ée]lectoral|scrutin|\bvote|pr[ée]sidentielle|l[ée]gislatives|municipales|gouvernement|premier ministre|parlement|assembl[ée]e nationale|s[ée]nat|\bparti\b|d[ée]put[ée]|ministre|opposition|coalition|r[ée]f[ée]rendum|campagne [ée]lectorale|chef de l'[ée]tat/i,
+  eco: /entreprise|rachat|rach[èe]te|acquisition|fusion|milliard|bourse|\bpib\b|inflation|[ée]conomi|croissance|investiss|usine|emploi|licenci|export|douane|start-?up|\bpdg\b|chiffre d'affaires|banque|p[ée]trole|industri|commerce|budget|dette|taux d'int|salari|march[ée] (financier|immobilier|du travail)/i,
+  droit: /justice|tribunal|proc[èe]s|\bjuge|jugement|condamn|\bcour\b|avocat|plainte|\bloi\b|l[ée]gislation|conseil constitutionnel|cour supr[êe]me|droits? (de|des|humains)|mis en examen|verdict|\bpeine\b|prison|parquet|garde à vue|incarc[ée]r/i,
+  sante: /sant[ée]|m[ée]dec|m[ée]dical|h[ôo]pita|maladie|virus|[ée]pid[ée]mie|vaccin|cancer|traitement|patient|\bsoins\b|\boms\b|pand[ée]mie|grippe|diab[èe]te|chirurg|m[ée]dicament|pharma|alzheimer|\bvih\b|\bsida\b|paludisme|dengue|chol[ée]ra|mpox/i,
+  sciences: /scien|chercheu|d[ée]couverte|\b[ée]tude\b|spatial|\bnasa\b|\besa\b|fus[ée]e|satellite|astronom|plan[èe]te|t[ée]lescope|technolog|intelligence artificielle|\bia\b|robot|innovation|num[ée]rique|quantique|physique|biolog|fossile|arch[ée]olog|g[ée]n[ée]tique|dinosaure/i,
+  environnement: /climat|environnement|[ée]colog|biodiversit|pollution|\bco2\b|carbone|[ée]missions|r[ée]chauffement|s[ée]cheresse|inondation|canicule|feux? de for[êe]t|renouvelable|solaire|[ée]olien|d[ée]forestation|oc[ée]an|plastique|\bcop ?\d+|transition [ée]nerg|glacier/i,
+  musique: /musique|musical|concert|album|chanteu|chanson|rappeu|\brap\b|festival de musique|tourn[ée]e|orchestre|op[ée]ra|grammy|victoires de la musique|\bsingle\b|\bclip\b|\bdj\b|eurovision|rock|jazz/i,
+  cinema: /cin[ée]ma|\bfilms?\b|r[ée]alisat(eur|rice)|acteur|actrice|\boscars?\b|\bc[ée]sars?\b|festival de cannes|box-office|\bs[ée]rie\b|netflix|tournage|long-m[ée]trage|documentaire|mostra|berlinale|en salles/i,
+  animaux: /animal|animaux|esp[èe]ce|faune|oiseau|baleine|dauphin|tortue|[ée]l[ée]phant|\blions?\b|tigre|panda|\bours\b|\bloups?\b|gorille|singe|chimpanz|requin|rhinoc[ée]ros|girafe|\bzoo\b|refuge|\bspa\b|v[ée]t[ée]rinaire|lynx|koala|gu[ée]pard|orang-outan|abeille|parc national|r[ée]serve naturelle/i,
 };
-const POS = /record|succ[èe]s|r[ée]ussi|victoire|remporte|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|prot[ée]g|espoir|renaiss|r[ée]habilit|reboise|naissance|f[êe]te|c[ée]l[ée]br|h[ée]ro|g[ée]n[ée]reu|b[ée]n[ée]vol|exploit|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|m[ée]daille|champion|sacr[ée]|qualifi|primé|bonne nouvelle/i;
-const NEG = /mort|tu[ée]s?\b|d[ée]c[èe]s|victime|bless|attaque|guerre|crise|drame|explos|incendie|accident|chute|effondr|menace|condamn|violen|inqui[ée]t|meurtre|\bviol|arrest|pol[ée]mique|scandale|catastroph|s[ée]isme|inondation|famine|[ée]pid[ée]mie|faillite|licenci|gr[èe]ve|terror|bombard|frappe|d[ée]faite|perd|recul|alerte|danger|disparu|enl[èe]v|otage|fraude|corruption|proc[èe]s|pire|tension|sanction|expuls|aucun|\bpas\b|\bplus de\b|\bfin aux?\b|barrage|[ée]chec|refus|rejet|suspen|co[ûu]t|d[ée]ficit|pol[ée]mique|accus|plainte|enqu[êe]te|interdi|\bsans\b/i;
-const isGood = (t) => POS.test(t) && !NEG.test(t);
-const tagsOf = (t) => Object.keys(RX).filter(k => RX[k].test(t)).concat(isGood(t) ? ['good'] : []);
+const SPORTS = {
+  foot: /football|\bfoot\b|ligue 1|ligue des champions|premier league|\bliga\b|serie a|bundesliga|mercato|\bpsg\b|\bom\b|real madrid|bar[çc]a|attaquant|gardien de but|ballon d'or|\bfifa\b|\buefa\b|\bcan 20/i,
+  rugby: /rugby|xv de france|top 14|six nations|springboks|all blacks/i,
+  tennis: /tennis|roland-garros|wimbledon|us open|open d'australie|\batp\b|\bwta\b|coupe davis|djokovic|alcaraz|sinner/i,
+  f1: /formule 1|\bf1\b|grand prix|verstappen|hamilton|leclerc|motogp|rallye/i,
+  basket: /basket|\bnba\b|wembanyama|euroligue/i,
+  cyclisme: /cyclisme|cycliste|tour de france|giro|vuelta|poga[cč]ar|peloton/i,
+  equitation: /[ée]quitation|cavali[èe]re?|hippique|jumping|saut d'obstacles|dressage|prix de l'arc|hippisme|turf/i,
+  events: /jeux olympiques|\bjo\b|paralympique|coupe du monde|\beuro 20\d\d|championnats? du monde|mondial/i,
+};
+const SPORT_ANY = /sport|match|championnat|m[ée]daille|athl[ée]tisme|handball|natation|\bski\b|boxe|\bmma\b|golf|marathon|s[ée]lectionneur|entra[îi]neur|victoire (de|face)|finale/i;
+const POS = /record|succ[èe]s|r[ée]ussi|victoire|remporte|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|prot[ée]g|espoir|renaiss|r[ée]habilit|reboise|naissance|f[êe]te|c[ée]l[ée]br|h[ée]ro|g[ée]n[ée]reu|b[ée]n[ée]vol|exploit|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|m[ée]daille|champion|sacr[ée]|prim[ée]|bonne nouvelle|r[ée]introdu|en hausse|retour (de|du|des)|n[ée]s? (au|dans|en)/i;
+const NEG = /mort|tu[ée]s?\b|d[ée]c[èe]s|victime|bless|attaque|guerre|crise|drame|explos|incendie|accident|chute|effondr|menace|condamn|violen|inqui[ée]t|meurtre|\bviol|arrest|pol[ée]mique|scandale|catastroph|s[ée]isme|inondation|famine|[ée]pid[ée]mie|faillite|licenci|gr[èe]ve|terror|bombard|frappe|d[ée]faite|perd|recul|alerte|danger|disparu|enl[èe]v|otage|fraude|corruption|proc[èe]s|pire|tension|sanction|expuls|aucun|\bpas\b|\bfin aux?\b|[ée]chec|refus|rejet|suspen|d[ée]ficit|accus|plainte|interdi|braconn|abattu|maltrait|extinction|menac/i;
 
-// ---------- Outils ----------
+const ANIMAL_POS = /naissance|\bn[ée]e?s?\b|b[ée]b[ée]|sauv|r[ée]introdu|prot[ée]g|retour|en hausse|augment|d[ée]couv|adopt|soign|rel[âa]ch|lib[ée]r|record|nouvelle esp[èe]ce|r[ée]serve|refuge|magie|star|c[ée]l[ée]br|repeupl|observ[ée]|aper[çc]u|solidaire|bonne nouvelle/i;
+const NEG_EXTRA = /meurt|[ée]teint|euthanasi|abattu|tu[ée]s?\b|d[ée]c[ée]d|mortalit|empoisonn|massacr|chass/i;
+const ADS = /pr times|prtimes|newswire|business wire|globenewswire|moomoo|line today|tradingview|communiqu[ée] de presse|@press/i;
+function tag(t) {
+  if (NEG_EXTRA.test(t)) t = t + ' mort'; // force le classement « mauvaise nouvelle »
+  const g = Object.keys(TH).filter(k => TH[k].test(t));
+  const sp = Object.keys(SPORTS).filter(k => SPORTS[k].test(t));
+  if (sp.length || SPORT_ANY.test(t)) g.push('sport');
+  const bad = NEG.test(t);
+  // bonne nouvelle : positive, pas négative, et pas du sport (le sport a son propre thème)
+  if (POS.test(t) && !bad && !g.includes('sport')) g.push('good');
+  // animaux : uniquement les nouvelles clairement positives (« good vibe »)
+  if (g.includes('animaux') && (bad || !ANIMAL_POS.test(t))) g.splice(g.indexOf('animaux'), 1);
+  const o = { g };
+  if (sp.length) o.sp = sp;
+  if (bad) o.b = 1;
+  return o;
+}
+
+// ---------- Outils réseau ----------
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const decode = (s) => s.replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').trim();
-
 async function get(url, tries = 3) {
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; GlobeNewsMVP/1.0)' } });
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OrbiMVP/2.0)' } });
       if (r.ok) return await r.text();
-      if (r.status === 429 || r.status >= 500) { await sleep(2000 * (i + 1)); continue; }
+      if (r.status === 429 || r.status >= 500) { await sleep(2500 * (i + 1)); continue; }
       return null;
     } catch { await sleep(1500 * (i + 1)); }
   }
   return null;
 }
-
-async function gnews(query, { days = 3, max = 10 } = {}) {
-  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query + ` when:${days}d`)}&hl=fr&gl=FR&ceid=FR:fr`;
-  const xml = await get(url);
-  if (!xml) return [];
-  const items = [];
-  const seen = new Set();
+function parseRss(xml) {
+  const items = [], seen = new Set();
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const it = m[1];
-    const pick = (tag) => (it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)) || [])[1];
-    let title = decode(pick('title') || '');
-    const source = decode(pick('source') || '');
-    if (source && title.endsWith(' - ' + source)) title = title.slice(0, -(source.length + 3));
-    const key = title.toLowerCase().slice(0, 60);
-    if (!title || seen.has(key)) continue;
+    const pick = (tg) => (it.match(new RegExp(`<${tg}[^>]*>([\\s\\S]*?)</${tg}>`)) || [])[1];
+    let t = decode(pick('title') || '');
+    const s = decode(pick('source') || '');
+    if (s && t.endsWith(' - ' + s)) t = t.slice(0, -(s.length + 3));
+    const key = t.toLowerCase().slice(0, 60);
+    if (!t || seen.has(key)) continue;
     seen.add(key);
-    items.push({ t: title, s: source, u: decode(pick('link') || ''), d: new Date(pick('pubDate')).toISOString() });
+    const d = new Date(pick('pubDate'));
+    items.push({ t, s, u: decode(pick('link') || ''), d: isNaN(d) ? new Date().toISOString() : d.toISOString() });
   }
-  items.sort((a, b) => b.d.localeCompare(a.d));
-  return items.slice(0, max);
+  return items.sort((a, b) => b.d.localeCompare(a.d));
 }
-
-async function pool(list, n, fn) {
-  const out = []; let i = 0;
-  await Promise.all(Array.from({ length: n }, async () => {
-    while (i < list.length) { const k = i++; out[k] = await fn(list[k], k); await sleep(250); }
-  }));
+async function gnewsFr(query, days = 3) {
+  const xml = await get(`https://news.google.com/rss/search?q=${encodeURIComponent(query + ` when:${days}d`)}&hl=fr&gl=FR&ceid=FR:fr`);
+  return xml ? parseRss(xml) : [];
+}
+async function gnewsEdition(gl, hl) {
+  const ceidLang = hl === 'pt-PT' ? 'pt-150' : hl;
+  const xml = await get(`https://news.google.com/rss?hl=${hl}&gl=${gl}&ceid=${gl}:${ceidLang}`);
+  return xml ? parseRss(xml) : [];
+}
+// Traduction gratuite des titres (service Google non officiel, secours : MyMemory)
+async function translate(titles, lang) {
+  if (!titles.length) return [];
+  if (titles.length > 8) { // par paquets de 8 titres (URL trop longue sinon)
+    const out = [];
+    for (let i = 0; i < titles.length; i += 8) out.push(...await translate(titles.slice(i, i + 8), lang));
+    return out;
+  }
+  try {
+    const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=fr&' + titles.map(t => 'q=' + encodeURIComponent(t)).join('&');
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (r.ok) {
+      const j = await r.json();
+      const out = j.map(x => Array.isArray(x) ? x[0] : x);
+      if (out.length === titles.length && out.every(x => typeof x === 'string')) return out;
+    }
+  } catch { }
+  const out = [];
+  for (const t of titles) {
+    try {
+      const r = await fetch(`https://api.mymemory.translated.net/get?langpair=${lang.split('-')[0]}|fr&q=${encodeURIComponent(t)}`);
+      const j = await r.json();
+      out.push(j?.responseData?.translatedText || null);
+    } catch { out.push(null); }
+    await sleep(300);
+  }
   return out;
 }
+async function pool(list, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (i < list.length) { const k = i++; await fn(list[k], k); await sleep(250); }
+  }));
+}
 
-// ---------- 1. Actus par pays ----------
+// ---------- Regroupement des articles sur le même événement ----------
+const STOP = new Set('les des une pour dans avec sur par aux est son ses ces qui que quoi dont mais plus apres avant entre sous selon face contre leur leurs elle elles ils nous vous cette cet comme tout tous toute fait faire etre avoir sont ont pas deja encore apres depuis lors vers chez sans'.split(' '));
+const toks = (t) => new Set(norm(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !STOP.has(w)));
+function cluster(items, max) {
+  const out = [];
+  for (const it of items) {
+    const tk = toks(it.t);
+    const c = out.find(o => { let k = 0; for (const w of tk) if (o._tk.has(w)) k++; return k >= 3 && k / Math.min(tk.size, o._tk.size) >= 0.5; });
+    if (c) {
+      if (c.s !== it.s && !c.x?.some(x => x.s === it.s)) { (c.x ||= []).push({ s: it.s, u: it.u }); }
+      continue;
+    }
+    out.push({ ...it, _tk: tk });
+  }
+  return out.slice(0, max).map(({ _tk, ...o }) => { if (o.x) { o.n = o.x.length + 1; o.x = o.x.slice(0, 5); } return o; });
+}
+
+// ---------- Repérage des pays cités dans un titre (pour les flux thématiques) ----------
+const DEMONYMS = { US: 'américain', CN: 'chinois', RU: 'russe', UA: 'ukrainien', JP: 'japonais', DE: 'allemand', GB: 'britannique', BR: 'brésilien', IN: 'indien', IL: 'israélien', IR: 'iranien', IT: 'italien', ES: 'espagnol', CA: 'canadien', MX: 'mexicain', AU: 'australien', SN: 'sénégalais', MA: 'marocain', DZ: 'algérien', TN: 'tunisien', BE: 'belge', CH: 'suisse', PT: 'portugais', AR: 'argentin', KE: 'kényan', ZA: 'sud-africain', KR: 'sud-coréen', TR: 'turc', EG: 'égyptien', GR: 'grec', NL: 'néerlandais', SE: 'suédois', NO: 'norvégien', PL: 'polonais', CI: 'ivoirien', CM: 'camerounais', NG: 'nigérian', CO: 'colombien', PE: 'péruvien', CL: 'chilien', NZ: 'néo-zélandais', ID: 'indonésien', TH: 'thaïlandais', VN: 'vietnamien', MG: 'malgache', IE: 'irlandais' };
+const COUNTRY_RX = countries.filter(c => !['AQ', 'TF', 'CY-N', 'SO-S'].includes(c.iso)).map(c => {
+  const names = [c.name, DEMONYMS[c.iso]].filter(Boolean).map(n => norm(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (c.iso === 'US') names.push('etats-unis', 'washington');
+  if (c.iso === 'GB') names.push('angleterre', 'londres', 'ecosse');
+  if (c.iso === 'FR') names.push('paris', 'francais');
+  if (c.iso === 'CD') names.push('rdc', 'kinshasa');
+  return { iso: c.iso, rx: new RegExp(`(^|[^a-z])(${names.join('|')})`, 'i') };
+});
+// un article de presse régionale française sans pays cité parle presque toujours de la France
+const FR_REGIONAL = SRC.trusted.find(g => g.group.includes('régionale')).names.map(norm);
+const countriesIn = (t) => { const n = norm(t); return COUNTRY_RX.filter(c => c.rx.test(n)).map(c => c.iso).slice(0, 3); };
+
+// =============================================================
+// 1. Actus par pays (presse francophone reconnue + presse locale traduite)
+// =============================================================
+const list = QUICK ? countries.filter(c => ['FR', 'US', 'UA', 'RU', 'CD', 'IR', 'JP', 'BR', 'PS', 'GB', 'SN', 'VN'].includes(c.iso)) : countries;
+console.log(`Actualités : ${list.length} pays…`);
+const news = {};
+let stats = { fr: 0, loc: 0, rejected: 0, translated: 0 };
+await pool(list, 4, async (c) => {
+  const name = q(c);
+  const raw = [
+    ...await gnewsFr(name, 3),
+    ...await gnewsFr(`${name} (santé OR science OR environnement OR musique OR film OR justice OR économie OR entreprise OR élection)`, 7),
+    ...await gnewsFr(`${name} (record OR succès OR découverte OR inauguration OR solidarité OR innovation OR sauvetage OR espoir OR "bonne nouvelle")`, 7),
+  ];
+  const seen = new Set();
+  const fr = raw.filter(i => { const k = i.t.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
+    .filter(i => { const ok = isTrusted(i.s); if (!ok) stats.rejected++; return ok; })
+    .sort((a, b) => b.d.localeCompare(a.d))
+    .map(i => ({ ...i, ...tag(i.t) }));
+  news[c.iso] = { fr: cluster(fr, 45), loc: [], ed: null };
+  stats.fr += news[c.iso].fr.length;
+
+  const ed = SRC.editions[c.iso];
+  if (ed && c.iso !== 'FR') {
+    const [hl, adj] = ed;
+    let loc = (await gnewsEdition(c.iso, hl)).filter(i => !ADS.test(i.s)).slice(0, 20);
+    if (loc.length) {
+      if (!hl.startsWith('fr')) {
+        const tr = await translate(loc.map(i => i.t), hl);
+        loc = loc.map((i, k) => tr[k] ? { ...i, o: i.t, t: tr[k] } : i);
+        stats.translated += tr.filter(Boolean).length;
+      }
+      news[c.iso].loc = cluster(loc.map(i => ({ ...i, k: 'loc', ...tag(i.t) })), 15);
+      news[c.iso].ed = `presse ${adj}`;
+      stats.loc += news[c.iso].loc.length;
+    }
+  }
+  process.stdout.write(`${c.iso}(${news[c.iso].fr.length}+${news[c.iso].loc.length}) `);
+});
+console.log('\n', stats);
+
+// =============================================================
+// 2. Flux thématiques mondiaux (pour les thèmes rares) et sports
+// =============================================================
+console.log('Flux thématiques…');
+const THEME_Q = {
+  sante: ['santé OR médecine OR hôpital', 'découverte médicale OR traitement OR vaccin'],
+  sciences: ['découverte scientifique OR chercheurs OR astronomie', 'intelligence artificielle OR innovation OR espace'],
+  environnement: ['climat OR biodiversité OR environnement', 'énergie renouvelable OR pollution OR océans'],
+  musique: ['musique OR concert OR album', 'chanteur OR chanteuse OR festival de musique'],
+  cinema: ['cinéma OR film OR réalisateur', 'série OR festival de film OR box-office'],
+  droit: ['justice OR tribunal OR procès', 'loi OR Conseil constitutionnel OR Cour suprême'],
+  politique: ['élection OR gouvernement OR parlement'],
+  good: ['"bonne nouvelle" OR solidarité OR sauvetage', 'record OR inauguration OR première mondiale'],
+  animaux: ['animaux sauvés OR "espèce protégée" OR réintroduction', 'naissance zoo OR "bébé" animal OR refuge animaux', 'espèce menacée population hausse OR biodiversité retour'],
+  sport: ['football', 'rugby', 'tennis', '"Formule 1" OR MotoGP', 'basket OR NBA', 'cyclisme', 'équitation OR hippisme OR jumping', '"Jeux olympiques" OR "Coupe du monde"'],
+};
+const themes = {};
+await pool(Object.entries(THEME_Q), 3, async ([th, qs]) => {
+  let items = [];
+  for (const qq of qs) items.push(...await gnewsFr(qq, th === 'animaux' ? 14 : 3));
+  const seen = new Set();
+  items = items.filter(i => isTrusted(i.s)).filter(i => { const k = i.t.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map(i => { let iso = countriesIn(i.t); if (!iso.length && FR_REGIONAL.some(n => norm(i.s).includes(n))) iso = ['FR']; return { ...i, ...tag(i.t), iso }; })
+    .filter(i => i.g.includes(th));
+  items.sort((a, b) => b.d.localeCompare(a.d));
+  themes[th] = cluster(items, th === 'sport' ? 60 : 30);
+  // les articles thématiques qui citent un pays sont ajoutés à ce pays
+  for (const it of themes[th]) for (const iso of it.iso) {
+    const n = news[iso]; if (!n) continue;
+    if (!n.fr.some(x => x.t === it.t)) n.fr.push({ ...it, iso: undefined });
+  }
+});
+for (const n of Object.values(news)) n.fr.sort((a, b) => b.d.localeCompare(a.d));
+
+// =============================================================
+// 3. Classements de foot (ESPN)
+// =============================================================
 const LEAGUES = {
   FR: ['fra.1', 'Ligue 1'], GB: ['eng.1', 'Premier League'], ES: ['esp.1', 'LaLiga'], DE: ['ger.1', 'Bundesliga'],
   IT: ['ita.1', 'Serie A'], PT: ['por.1', 'Liga Portugal'], NL: ['ned.1', 'Eredivisie'], BE: ['bel.1', 'Pro League'],
@@ -93,60 +280,45 @@ const LEAGUES = {
   NO: ['nor.1', 'Eliteserien'], RU: ['rus.1', 'Premier Liga'], CN: ['chn.1', 'Super League chinoise'], ZA: ['rsa.1', 'Premiership'],
   NG: ['nga.1', 'NPFL'], UY: ['uru.1', 'Primera División'], PE: ['per.1', 'Liga 1'], CL: ['chi.1', 'Primera División'], PY: ['par.1', 'Primera División'],
 };
-
-const list = QUICK ? countries.filter(c => ['FR', 'US', 'UA', 'RU', 'CD', 'IR', 'JP', 'BR', 'PS', 'GB', 'DE', 'ES'].includes(c.iso)) : countries;
-console.log(`Actualités : ${list.length} pays…`);
-const news = {};
-await pool(list, 4, async (c) => {
-  const name = q(c);
-  const all = await gnews(name, { days: 3, max: 12 });
-  const good = (await gnews(`${name} (record OR succès OR découverte OR inauguration OR solidarité OR innovation OR sauvetage OR victoire OR espoir OR médaille OR "bonne nouvelle")`, { days: 7, max: 40 })).filter(i => isGood(i.t)).slice(0, 8);
-  const eco = await gnews(`${name} (entreprise OR économie OR rachat OR investissement OR milliards)`, { days: 7, max: 8 });
-  const foot = LEAGUES[c.iso] ? await gnews(`${name} football`, { days: 4, max: 8 }) : [];
-  const tag = (arr) => arr.map(i => ({ ...i, g: tagsOf(i.t) }));
-  // on complète les "good news" avec les titres positifs du flux général
-  const goodAll = [...good, ...all.filter(i => isGood(i.t) && !good.some(g => g.t === i.t))].slice(0, 8);
-  news[c.iso] = { all: tag(all), good: tag(goodAll), eco: tag(eco), foot: tag(foot) };
-  process.stdout.write(`${c.iso}(${all.length}/${goodAll.length}) `);
-});
-console.log();
-
-// ---------- 2. Classements de foot ----------
 console.log('Classements de foot…');
 const football = {};
 await pool(Object.entries(LEAGUES), 4, async ([iso, [code, label]]) => {
   const txt = await get(`https://site.api.espn.com/apis/v2/sports/soccer/${code}/standings`);
   if (!txt) return;
   try {
-    const j = JSON.parse(txt);
-    const ch = j.children?.[0];
+    const ch = JSON.parse(txt).children?.[0];
     const rows = (ch?.standings?.entries || []).map(e => {
       const st = Object.fromEntries((e.stats || []).map(s => [s.name, s.displayValue]));
       return { r: +st.rank || 0, team: e.team.shortDisplayName || e.team.displayName, logo: e.team.logos?.[0]?.href || '', pj: st.gamesPlayed, v: st.wins, n: st.ties, d: st.losses, diff: st.pointDifferential, pts: st.points };
     }).sort((a, b) => (a.r || 99) - (b.r || 99));
-    if (rows.length) football[iso] = { league: label, season: ch.name, group: ch.name?.match(/Conference|Group|Groupe/) ? ch.name : null, rows };
+    if (rows.length) football[iso] = { league: label, group: /Conference|Group/.test(ch.name || '') ? ch.name : null, rows };
   } catch { }
 });
 
-// ---------- 3. Actus des zones de tension et des rachats ----------
+// =============================================================
+// 4. Actus des zones de tension et des rachats (médias reconnus uniquement)
+// =============================================================
 console.log('Zones de tension & rachats…');
-const zoneNews = {};
-await pool(geopolitics.zones, 3, async (z) => { zoneNews[z.id] = await gnews(z.query, { days: 7, max: 6 }); });
-const dealNews = {};
-await pool(deals.deals, 3, async (d) => { if (d.query) dealNews[d.id] = await gnews(d.query, { days: 30, max: 4 }); });
+const zoneNews = {}, dealNews = {};
+await pool(geopolitics.zones, 3, async (z) => { zoneNews[z.id] = cluster((await gnewsFr(z.query, 7)).filter(i => isTrusted(i.s)), 6); });
+await pool(deals.deals, 3, async (d) => { if (d.query) dealNews[d.id] = cluster((await gnewsFr(d.query, 30)).filter(i => isTrusted(i.s)), 4); });
 
-// Un petit fichier résumé (chargé au démarrage) + un fichier par pays (chargé au clic)
+// =============================================================
+// 5. Écriture des fichiers
+// =============================================================
 mkdirSync(ROOT + 'data/news', { recursive: true });
+if (!QUICK) for (const f of readdirSync(ROOT + 'data/news')) unlinkSync(ROOT + 'data/news/' + f);
 const counts = {};
+const THEME_IDS = [...Object.keys(TH), 'sport', 'good'];
 for (const [iso, v] of Object.entries(news)) {
   writeFileSync(ROOT + `data/news/${iso}.json`, JSON.stringify(v));
-  // « humeur » : part des titres positifs moins part des titres négatifs dans le flux général (-1 à +1)
-  const n = v.all.length || 1;
-  const pos = v.all.filter(i => isGood(i.t)).length, neg = v.all.filter(i => NEG.test(i.t)).length;
-  const mood = Math.round(((pos - neg) / n) * 100) / 100;
-  counts[iso] = { all: v.all.length, good: v.good.length, eco: v.eco.length, foot: v.foot.length, mood, top: v.all[0]?.t || '', topGood: v.good[0]?.t || '' };
+  const all = [...v.fr, ...v.loc];
+  const th = {};
+  for (const t of THEME_IDS) { const k = all.filter(i => i.g.includes(t)).length; if (k) th[t] = k; }
+  const n = all.length || 1;
+  const mood = Math.round(((all.filter(i => i.g.includes('good')).length - all.filter(i => i.b).length) / n) * 100) / 100;
+  counts[iso] = { n: all.length, fr: v.fr.length, loc: v.loc.length, th, mood, top: (v.fr[0] || v.loc[0])?.t || '', topGood: all.find(i => i.g.includes('good'))?.t || '' };
 }
-const out = { updatedAt: new Date().toISOString(), counts, football, zoneNews, dealNews };
+const out = { updatedAt: new Date().toISOString(), counts, themes, football, zoneNews, dealNews, stats };
 writeFileSync(ROOT + 'data/daily.json', JSON.stringify(out));
-const n = Object.values(news).reduce((s, v) => s + v.all.length, 0);
-console.log(`OK : ${n} articles, ${Object.keys(football).length} championnats → data/daily.json`);
+console.log(`OK : ${stats.fr} articles de médias reconnus, ${stats.loc} de presse locale (${stats.translated} traduits), ${stats.rejected} écartés · ${Object.keys(football).length} championnats`);

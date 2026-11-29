@@ -2,16 +2,18 @@
 
 MVP réalisé pour le cours de **marketing de l'innovation** (M2 Management de l'innovation).
 
-On fait tourner un globe coloré, on touche un pays, et on voit son actualité.
-Des filtres changent ce que montre la carte :
+On fait tourner un globe coloré, on touche un pays, et on voit son actualité, **à sa façon**.
 
-| Filtre | Ce que montre le globe | Ce que montre le panneau |
-|---|---|---|
-| 🌍 **Tout** | Les continents en couleurs | Les actus des 3 derniers jours (médias francophones) |
-| 🌈 **Good news** | L'« humeur » de l'actu de chaque pays (plus c'est vert, plus c'est positif) | Les bonnes nouvelles de la semaine |
-| ⚔️ **Géopolitique** | Les pays en conflit par gravité, avec pictogrammes, flèches d'offensive, lignes de front et routes maritimes bloquées (Ormuz, Bab-el-Mandeb) | Une fiche sourcée par zone + les titres « en direct » |
-| ⚽ **Foot** | Le logo du leader de 29 championnats + des flèches pour les transferts du mercato | Le classement du championnat + les transferts + les actus foot |
-| 💼 **Économie** | Des flèches acheteur → cible pour les grands rachats de 2026 | La fiche du rachat + les actus économiques du pays |
+### Version 2 (29/11/2026), issue des retours de la prof et des 15 entretiens
+- **🎛️ Personnalisation dès l'accueil** : on coche ses thèmes parmi 12 (Good news, Géopolitique, Politique, Économie, Droit & justice, Santé, Sciences & tech, Environnement, Musique, Cinéma, Sport, Animaux) et ses sports (Foot, Rugby, Tennis, F1, Basket, Cyclisme, Équitation, grands événements). On peut aussi **bloquer des mots** (ex. « présidentielle ») et activer le **mode zen** (pas de guerres ni de mauvaises nouvelles). Tout se modifie dans ⚙️ et reste enregistré sur l'appareil, sans compte.
+- **✔ Médias reconnus uniquement** : une liste publique de 220 médias (`data/sources.json`). Les autres sites sont écartés automatiquement.
+- **📍 Presse locale traduite** : pour 67 pays, les titres « À la une » des médias du pays sont traduits en français, avec le titre original consultable.
+- **✔ « Confirmé par X médias »** : les articles qui parlent du même événement sont regroupés.
+- **ℹ️ Page « Nos sources »** : la méthode, la liste des médias, les limites, et les chiffres du jour.
+- **⭐ Pays favoris**, et une fin de liste **« ✅ Tu es à jour »** au lieu d'un fil infini.
+- **✨ Premium (freemium)** : la fenêtre d'offre Gratuit / Premium à 2,99 €/mois. Les fonctions Premium sont cadenassées dans l'appli (💡 Comprendre ce sujet, 🔔 Alertes, 📰 Récap de la semaine). Le paiement est simulé : c'est un MVP.
+
+Raccourci démo : `?accueil=1` rouvre l'écran d'accueil (pratique pour le montrer au jury).
 
 Le site s'utilise sur ordinateur et sur téléphone, et **s'installe comme une appli** (web app / PWA).
 

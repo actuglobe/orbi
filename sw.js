@@ -1,8 +1,8 @@
 // Service worker : permet l'installation sur téléphone et un fonctionnement hors ligne basique.
 // Stratégie : réseau d'abord (pour avoir les actus du jour), cache en secours.
-const CACHE = 'orbi-v1';
+const CACHE = 'orbi-v2';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg',
-  'data/countries.geojson', 'data/daily.json', 'data/geopolitics.json', 'data/business.json', 'data/transfers.json'];
+  'data/countries.geojson', 'data/daily.json', 'data/geopolitics.json', 'data/business.json', 'data/transfers.json', 'data/sources.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

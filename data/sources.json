@@ -1,0 +1,45 @@
+{
+  "updatedAt": "2026-11-29",
+  "method": [
+    "Orbi ne rédige ni ne réécrit aucun article : chaque titre renvoie vers l'article original, sur le site du média qui l'a publié.",
+    "Presse francophone : on ne garde que les médias de la liste ci-dessous. Ce sont des rédactions professionnelles identifiées (presse nationale et régionale, audiovisuel public, agences de presse, grands médias internationaux en français). Tous les autres sites sont écartés automatiquement.",
+    "Presse locale : pour plus de 60 pays, on reprend les titres « À la une » de l'édition nationale de Google Actualités (par exemple NHK et Yomiuri au Japon, El Tiempo en Colombie). Ils sont traduits automatiquement en français, avec le titre original consultable.",
+    "Confirmé par plusieurs médias : quand plusieurs médias traitent le même événement, on les regroupe en une seule ligne et on affiche leur nombre. C'est ce que font la plupart des lecteurs pour vérifier une info.",
+    "Le tri par thème et le repérage des bonnes nouvelles sont automatiques (mots-clés) : ils peuvent parfois se tromper.",
+    "Les fiches géopolitiques, le mercato et les rachats sont rédigés à la main à partir d'articles de presse cités dans chaque fiche."
+  ],
+  "limits": [
+    "Dans les pays où la presse n'est pas libre, les médias locaux peuvent être contrôlés par l'État. C'est indiqué par le badge « Média local » : à lire avec recul.",
+    "La traduction automatique peut être imparfaite : le titre original reste affiché en dessous.",
+    "MVP étudiant : les flux Google Actualités sont prévus pour un usage personnel et non commercial. Une version commerciale utiliserait des flux sous licence."
+  ],
+  "trusted": [
+    { "group": "France : presse nationale", "names": ["Le Monde", "Le Figaro", "Libération", "Les Echos", "Le Parisien", "La Croix", "L'Humanité", "Mediapart", "20 Minutes", "HuffPost", "L'Express", "Le Point", "L'Obs", "Le Nouvel Obs", "Marianne", "Challenges", "La Tribune", "Capital", "Courrier international", "Le Monde diplomatique", "Slate", "Le Grand Continent", "Le Journal du Dimanche", "Alternatives Economiques", "Le Canard enchaîné"] },
+    { "group": "France : presse régionale", "names": ["Ouest-France", "Sud Ouest", "La Dépêche", "ladepeche", "Le Télégramme", "La Voix du Nord", "Le Progrès", "Nice-Matin", "La Provence", "Midi Libre", "Dernières Nouvelles d'Alsace", "DNA", "L'Est Républicain", "Le Dauphiné", "Le Républicain Lorrain", "La Montagne", "Centre Presse", "Paris-Normandie", "Le Courrier picard", "L'Indépendant", "Corse-Matin", "Var-Matin", "La Nouvelle République", "Le Bien Public", "L'Alsace"] },
+    { "group": "France : audiovisuel et agences", "names": ["franceinfo", "France Info", "France 24", "RFI", "France Inter", "France Culture", "Radio France", "France Télévisions", "France 3", "Outre-mer La 1ère", "La 1ère", "Arte", "TF1", "LCI", "BFM", "RMC", "M6", "Europe 1", "CANAL+", "TV5", "AFP", "Public Sénat", "LCP"] },
+    { "group": "France : économie, sciences et thématiques", "names": ["Boursorama", "Zonebourse", "Usine Nouvelle", "L'Usine Digitale", "Les Numériques", "Numerama", "01net", "Sciences et Avenir", "Futura", "Science & Vie", "Pour la Science", "La Recherche", "Reporterre", "Novethic", "Konbini", "Brut", "Télérama", "Les Inrockuptibles", "Première", "AlloCiné", "Le Quotidien du Médecin", "What's up Doc", "Dalloz", "Village de la Justice", "Le Moniteur", "Auto Plus", "L'Automobile Magazine", "30 Millions d'Amis", "National Geographic", "GEO", "Ça m'intéresse", "Le Journal de l'Environnement", "Actu-Environnement", "Vert", "Radio Classique", "France Musique", "Rolling Stone"] },
+    { "group": "Sport", "names": ["L'Équipe", "Eurosport", "So Foot", "Foot Mercato", "RMC Sport", "beIN SPORTS", "Ouest-France Sport", "Rugbyrama", "Midi Olympique", "Tennis Actu", "Auto Hebdo", "Motorsport", "F1i", "Cheval Magazine", "L'Éperon", "Grand Prix Replay", "Basket Europe", "BasketUSA", "Vélo 101", "DirectVelo", "Sport.fr", "Le Quotidien du Sport"] },
+    { "group": "Belgique, Suisse, Luxembourg, Canada", "names": ["La Libre", "Le Soir", "DHnet", "DH Les Sports", "RTBF", "L'Avenir", "Sudinfo", "L'Écho", "Le Vif", "Le Temps", "RTS", "Tribune de Genève", "24 heures", "Le Matin Dimanche", "Watson", "Swissinfo", "Radio-Canada", "ICI", "La Presse", "Le Devoir", "Le Journal de Montréal", "Le Soleil", "L'actualité", "L'essentiel", "Le Quotidien", "Luxemburger Wort", "RTL"] },
+    { "group": "Afrique et Moyen-Orient (presse francophone)", "names": ["Jeune Afrique", "Africanews", "APAnews", "Agence de Presse Africaine", "AGENCE ECOFIN", "Agence Ecofin", "Actualite.cd", "Radio Okapi", "L'Orient-Le Jour", "Le360", "Le Matin", "Médias24", "TelQuel", "Hespress", "H24info", "Seneweb", "SenePlus", "Le Soleil", "RADIO TELEVISION SENEGALAISE", "Abidjan.net", "Fraternité Matin", "Mosaique FM", "La Presse de Tunisie", "Kapitalis", "TSA", "El Watan", "Liberté", "Le Quotidien d'Oran", "Times of Israël", "i24NEWS", "Le Petit Journal", "Lepetitjournal", "Burkina24", "LeFaso.net", "Cameroon Tribune", "Gabonreview", "Madagascar Tribune", "L'Express de Madagascar", "Le Mauricien", "lexpress.mu", "Alwihda Info", "Ouestaf", "Africa Intelligence", "Ahram Online", "Ahraminfo"] },
+    { "group": "Médias internationaux (en français)", "names": ["Euronews", "BBC", "DW", "Deutsche Welle", "VOA", "Swissinfo", "ONU Info", "Nations unies", "UN News", "Reuters", "AP", "Associated Press", "Al Jazeera", "Le Courrier", "Yahoo Actualités", "MSN"] }
+  ],
+  "editions": {
+    "AR": ["es-419", "argentine"], "AU": ["en", "australienne"], "AT": ["de", "autrichienne"], "BD": ["bn", "bangladaise"],
+    "BE": ["fr", "belge"], "BW": ["en", "botswanaise"], "BR": ["pt-419", "brésilienne"], "BG": ["bg", "bulgare"],
+    "CA": ["fr", "canadienne"], "CL": ["es-419", "chilienne"], "CN": ["zh-Hans", "chinoise"], "CO": ["es-419", "colombienne"],
+    "CU": ["es-419", "cubaine"], "CZ": ["cs", "tchèque"], "EG": ["ar", "égyptienne"], "ET": ["en", "éthiopienne"],
+    "DE": ["de", "allemande"], "GH": ["en", "ghanéenne"], "GR": ["el", "grecque"], "HU": ["hu", "hongroise"],
+    "IN": ["en", "indienne"], "ID": ["id", "indonésienne"], "IE": ["en", "irlandaise"], "IL": ["he", "israélienne"],
+    "IT": ["it", "italienne"], "JP": ["ja", "japonaise"], "KE": ["en", "kényane"], "LV": ["lv", "lettone"],
+    "LB": ["ar", "libanaise"], "LT": ["lt", "lituanienne"], "MY": ["en", "malaisienne"], "MX": ["es-419", "mexicaine"],
+    "MA": ["fr", "marocaine"], "NA": ["en", "namibienne"], "NL": ["nl", "néerlandaise"], "NZ": ["en", "néo-zélandaise"],
+    "NG": ["en", "nigériane"], "NO": ["no", "norvégienne"], "PK": ["en", "pakistanaise"], "PE": ["es-419", "péruvienne"],
+    "PH": ["en", "philippine"], "PL": ["pl", "polonaise"], "PT": ["pt-PT", "portugaise"], "RO": ["ro", "roumaine"],
+    "RU": ["ru", "russe"], "SA": ["ar", "saoudienne"], "SN": ["fr", "sénégalaise"], "RS": ["sr", "serbe"],
+    "SK": ["sk", "slovaque"], "SI": ["sl", "slovène"], "ZA": ["en", "sud-africaine"], "KR": ["ko", "sud-coréenne"],
+    "SE": ["sv", "suédoise"], "CH": ["fr", "suisse"], "TW": ["zh-Hant", "taïwanaise"], "TZ": ["en", "tanzanienne"],
+    "TH": ["th", "thaïlandaise"], "TR": ["tr", "turque"], "UG": ["en", "ougandaise"], "UA": ["uk", "ukrainienne"],
+    "AE": ["ar", "émiratie"], "GB": ["en", "britannique"], "US": ["en", "américaine"], "VE": ["es-419", "vénézuélienne"],
+    "VN": ["vi", "vietnamienne"], "ZW": ["en", "zimbabwéenne"], "ES": ["es", "espagnole"]
+  }
+}

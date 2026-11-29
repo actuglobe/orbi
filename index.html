@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>Orbi – le monde, pays par pays</title>
-  <meta name="description" content="Fais tourner le globe et découvre l'actualité de chaque pays : géopolitique, bonnes nouvelles, foot, économie." />
+  <meta name="description" content="Fais tourner le globe et découvre l'actualité de chaque pays, à ta façon : thèmes choisis, sujets bloqués, médias fiables." />
   <meta name="theme-color" content="#4cc3f1" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
@@ -30,22 +30,21 @@
         <div class="brand-tag" id="updated">Chargement…</div>
       </div>
     </div>
-    <div class="search">
-      <input id="search" type="search" placeholder="Chercher un pays…" list="countryList" autocomplete="off" />
-      <datalist id="countryList"></datalist>
+    <div class="actions">
+      <div class="search">
+        <input id="search" type="search" placeholder="Chercher un pays…" list="countryList" autocomplete="off" />
+        <datalist id="countryList"></datalist>
+      </div>
+      <button class="tb-btn" id="btnPrefs" title="Mes préférences"><span>⚙️</span><b>Mes préférences</b></button>
+      <button class="tb-btn" id="btnSources" title="Nos sources et notre méthode"><span>ℹ️</span><b>Nos sources</b></button>
+      <button class="tb-btn premium" id="btnPremium" title="Orbi Premium"><span>✨</span><b>Premium</b></button>
     </div>
   </header>
 
-  <!-- Filtres -->
-  <nav class="filters" id="filters" aria-label="Filtres">
-    <button data-mode="all" class="chip active"><span>🌍</span>Tout</button>
-    <button data-mode="good" class="chip"><span>🌈</span>Good news</button>
-    <button data-mode="geo" class="chip"><span>⚔️</span>Géopolitique</button>
-    <button data-mode="foot" class="chip"><span>⚽</span>Foot</button>
-    <button data-mode="eco" class="chip"><span>💼</span>Économie</button>
-  </nav>
+  <!-- Filtres (générés selon les thèmes choisis) -->
+  <nav class="filters" id="filters" aria-label="Filtres"></nav>
 
-  <!-- Carte "À la une" (contenu selon le filtre) -->
+  <!-- Carte « À la une » -->
   <aside class="card highlights" id="highlights">
     <div class="hl-head">
       <h2 id="hlTitle">À la une</h2>
@@ -55,7 +54,6 @@
   </aside>
   <button class="fab" id="hlFab" aria-label="Afficher la liste">📋 <span id="hlFabLabel">À la une</span></button>
 
-  <!-- Légende -->
   <div class="legend card" id="legend"></div>
 
   <!-- Panneau de détail -->
@@ -64,6 +62,15 @@
     <button class="icon-btn panel-close" id="panelClose" aria-label="Fermer">✕</button>
     <div class="panel-content" id="panelContent"></div>
   </section>
+
+  <!-- Fenêtres (accueil / préférences, sources, premium) -->
+  <div class="modal-bg" id="modalBg" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <button class="icon-btn modal-close" id="modalClose" aria-label="Fermer">✕</button>
+      <div class="modal-content" id="modalContent"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
 
   <div class="loader" id="loader"><div class="loader-globe">🌍</div><p>Le monde arrive…</p></div>
 
