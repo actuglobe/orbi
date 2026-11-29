@@ -43,30 +43,49 @@ const QUERY = {
 const q = (c) => QUERY[c.iso] || (/[\s-]/.test(c.name) ? `"${c.name}"` : c.name);
 
 // ---------- Thèmes (appliqués aux titres en français) ----------
-const TH = {
-  geo: /guerre|conflit|arm[ée]e|militaire|soldat|frapp|bombard|missile|drone|attaque|otage|cessez-le-feu|sanction|diplomat|sommet|n[ée]gociation|coup d'[ée]tat|rebelle|terror|jihad|djihad|r[ée]fugi|fronti[èe]re|nucl[ée]aire|otan|\bonu\b|blocus|invasion|offensive|annexion/i,
-  politique: /[ée]lection|[ée]lectoral|scrutin|\bvote|pr[ée]sidentielle|l[ée]gislatives|municipales|gouvernement|premier ministre|parlement|assembl[ée]e nationale|s[ée]nat|\bparti\b|d[ée]put[ée]|ministre|opposition|coalition|r[ée]f[ée]rendum|campagne [ée]lectorale|chef de l'[ée]tat/i,
-  eco: /entreprise|rachat|rach[èe]te|acquisition|fusion|milliard|bourse|\bpib\b|inflation|[ée]conomi|croissance|investiss|usine|emploi|licenci|export|douane|start-?up|\bpdg\b|chiffre d'affaires|banque|p[ée]trole|industri|commerce|budget|dette|taux d'int|salari|march[ée] (financier|immobilier|du travail)/i,
-  droit: /justice|tribunal|proc[èe]s|\bjuge|jugement|condamn|\bcour\b|avocat|plainte|\bloi\b|l[ée]gislation|conseil constitutionnel|cour supr[êe]me|droits? (de|des|humains)|mis en examen|verdict|\bpeine\b|prison|parquet|garde à vue|incarc[ée]r/i,
-  sante: /sant[ée]|m[ée]dec|m[ée]dical|h[ôo]pita|maladie|virus|[ée]pid[ée]mie|vaccin|cancer|traitement|patient|\bsoins\b|\boms\b|pand[ée]mie|grippe|diab[èe]te|chirurg|m[ée]dicament|pharma|alzheimer|\bvih\b|\bsida\b|paludisme|dengue|chol[ée]ra|mpox/i,
-  sciences: /scien|chercheu|d[ée]couverte|\b[ée]tude\b|spatial|\bnasa\b|\besa\b|fus[ée]e|satellite|astronom|plan[èe]te|t[ée]lescope|technolog|intelligence artificielle|\bia\b|robot|innovation|num[ée]rique|quantique|physique|biolog|fossile|arch[ée]olog|g[ée]n[ée]tique|dinosaure/i,
-  environnement: /climat|environnement|[ée]colog|biodiversit|pollution|\bco2\b|carbone|[ée]missions|r[ée]chauffement|s[ée]cheresse|inondation|canicule|feux? de for[êe]t|renouvelable|solaire|[ée]olien|d[ée]forestation|oc[ée]an|plastique|\bcop ?\d+|transition [ée]nerg|glacier/i,
-  musique: /musique|musical|concert|album|chanteu|chanson|rappeu|\brap\b|festival de musique|tourn[ée]e|orchestre|op[ée]ra|grammy|victoires de la musique|\bsingle\b|\bclip\b|\bdj\b|eurovision|rock|jazz/i,
-  cinema: /cin[ée]ma|\bfilms?\b|r[ée]alisat(eur|rice)|acteur|actrice|\boscars?\b|\bc[ée]sars?\b|festival de cannes|box-office|\bs[ée]rie\b|netflix|tournage|long-m[ée]trage|documentaire|mostra|berlinale|en salles/i,
-  animaux: /animal|animaux|esp[èe]ce|faune|oiseau|baleine|dauphin|tortue|[ée]l[ée]phant|\blions?\b|tigre|panda|\bours\b|\bloups?\b|gorille|singe|chimpanz|requin|rhinoc[ée]ros|girafe|\bzoo\b|refuge|\bspa\b|v[ée]t[ée]rinaire|lynx|koala|gu[ée]pard|orang-outan|abeille|parc national|r[ée]serve naturelle/i,
+// Mots-clés sans accents, comparés à des MOTS ENTIERS du titre (pour éviter « opéra » dans « coopération »).
+// Un mot terminé par * accepte toutes les fins (ex. « medecin* » → médecin, médecins, médecine).
+const KW = {
+  geo: 'guerre* conflit* armee armees militaire* soldat* frappe* bombard* missile* drone* attaque* otage* cessez-le-feu sanction* diplomat* negociation* coup d etat rebelle* terroris* jihad* djihad* refugie* nucleaire* otan onu blocus invasion offensive* annexion front ligne de front',
+  politique: 'election* electora* scrutin* vote votes voter presidentielle* legislatives municipales europeennes gouvernement* premier ministre parlement* parlementaire* assemblee nationale senat senateur* parti partis depute* deputee* ministre* opposition coalition referendum campagne electorale chef de l etat president de la republique',
+  eco: 'entreprise* rachat* rachete* acquisition* fusion* milliard* bourse cac 40 pib inflation economi* croissance investiss* usine* emplois chomage licenci* exportation* importation* douane* start-up startup* pdg chiffre d affaires banque* bancaire* petrole industri* commerce commercial* budget* dette* taux d interet salaire* salarie* marches financiers actionnaire* faillite* recession',
+  droit: 'justice judiciaire* tribunal tribunaux proces juge juges jugement* condamne* condamnation* cour d appel cour de cassation cour supreme conseil constitutionnel conseil d etat avocat* plainte* loi lois legislation droits de l homme droits humains mis en examen verdict* peine de prison* parquet garde a vue incarcer* inculp* acquitt* magistrat*',
+  sante: 'sante medecin* medical* medicale* hopital hopitaux maladie* virus epidemie* vaccin* cancer* patients soins oms pandemie* grippe diabete chirurg* medicament* pharmac* alzheimer vih sida paludisme dengue cholera mpox therapie* essai clinique infirmier* infirmiere*',
+  sciences: 'science* scientifique* chercheur* chercheuse* decouverte scientifique etude publiee spatial* spatiale* nasa esa cnes fusee* satellite* astronom* planete* telescope* technologi* intelligence artificielle ia robot* numerique* quantique* physicien* biolog* fossile* archeolog* genetique* dinosaure* laboratoire* asteroide* comete*',
+  environnement: 'climat* environnement* ecolog* biodiversite pollution* co2 carbone gaz a effet de serre rechauffement secheresse* inondation* canicule* feux de foret incendie de foret renouvelable* panneaux solaires energie solaire eolienne* deforestation ocean oceans plastique transition energetique glacier* recyclage cop28 cop29 cop30 cop31',
+  musique: 'musique* musicien* musicienne* musical musicale musicales concert concerts album* chanteur* chanteuse* chanson* rappeur* rappeuse* rap festival de musique orchestre* opera operas grammy* victoires de la musique eurovision rock jazz hip-hop hip hop rnb pop star chorale clip dj',
+  cinema: 'cinema* film films realisateur* realisatrice* actrice* comedien* comedienne* oscar* cesars festival de cannes box-office netflix tournage* long-metrage* court-metrage* documentaire* mostra berlinale en salles serie tele serie televisee bande-annonce hollywood',
+  animaux: 'animal animaux espece menacee especes menacees espece protegee especes protegees faune oiseau* baleine* tortue* elephant* lion lions lionne* tigre* panda* ours loup loups louve* gorille* singe* chimpanze* requin* rhinoceros girafe* zoo zoos refuge pour animaux spa veterinaire* lynx koala* guepard* orang-outan* abeille* parc animalier reserve naturelle parc national chien chiens chiot* chat chats chaton* hippopotame* phoque* manchot* pingouin* loutre* castor* ane anes',
 };
-const SPORTS = {
-  foot: /football|\bfoot\b|ligue 1|ligue des champions|premier league|\bliga\b|serie a|bundesliga|mercato|\bpsg\b|\bom\b|real madrid|bar[çc]a|attaquant|gardien de but|ballon d'or|\bfifa\b|\buefa\b|\bcan 20/i,
-  rugby: /rugby|xv de france|top 14|six nations|springboks|all blacks/i,
-  tennis: /tennis|roland-garros|wimbledon|us open|open d'australie|\batp\b|\bwta\b|coupe davis|djokovic|alcaraz|sinner/i,
-  f1: /formule 1|\bf1\b|grand prix|verstappen|hamilton|leclerc|motogp|rallye/i,
-  basket: /basket|\bnba\b|wembanyama|euroligue/i,
-  cyclisme: /cyclisme|cycliste|tour de france|giro|vuelta|poga[cč]ar|peloton/i,
-  equitation: /[ée]quitation|cavali[èe]re?|hippique|jumping|saut d'obstacles|dressage|prix de l'arc|hippisme|turf/i,
-  events: /jeux olympiques|\bjo\b|paralympique|coupe du monde|\beuro 20\d\d|championnats? du monde|mondial/i,
+const SPORTS_KW = {
+  foot: 'football* foot ligue 1 ligue des champions premier league liga serie a bundesliga mercato psg om real madrid barca ballon d or fifa uefa coupe de france ligue europa',
+  rugby: 'rugby xv de france top 14 six nations springboks all blacks',
+  tennis: 'tennis roland-garros wimbledon us open open d australie atp wta coupe davis',
+  f1: 'formule 1 f1 motogp rallye* verstappen hamilton leclerc grand prix de f1 grand prix du grand prix de grand prix d',
+  basket: 'basket* nba wembanyama euroligue',
+  cyclisme: 'cyclisme cycliste* tour de france giro vuelta pogacar peloton',
+  equitation: 'equitation cavalier* cavaliere* hippique* jumping saut d obstacles dressage prix de l arc hippisme turf',
+  events: 'jeux olympiques jo paralympique* coupe du monde championnats du monde championnat du monde mondial de football mondial de rugby',
 };
-const SPORT_ANY = /sport|match|championnat|m[ée]daille|athl[ée]tisme|handball|natation|\bski\b|boxe|\bmma\b|golf|marathon|s[ée]lectionneur|entra[îi]neur|victoire (de|face)|finale/i;
-const POS = /record|succ[èe]s|r[ée]ussi|victoire|remporte|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|prot[ée]g|espoir|renaiss|r[ée]habilit|reboise|naissance|f[êe]te|c[ée]l[ée]br|h[ée]ro|g[ée]n[ée]reu|b[ée]n[ée]vol|exploit|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|m[ée]daille|champion|sacr[ée]|prim[ée]|bonne nouvelle|r[ée]introdu|en hausse|retour (de|du|des)|n[ée]s? (au|dans|en)/i;
+const SPORT_ANY_KW = 'sport sports sportif* sportive* match matchs championnat* medaille* athletisme handball natation ski biathlon boxe mma golf marathon selectionneur entraineur* finale* joueur* joueuse* equipe de france';
+// Normalise un titre : minuscules, sans accents, apostrophes et ponctuation → espaces
+const plain = (t) => ' ' + norm(t).replace(/[’'`´-]/g, ' ').replace(/[^a-z0-9+ ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+// Construit une expression : chaque entrée est un mot ou une expression de plusieurs mots
+function buildRx(entries) {
+  const alts = entries.map(e => {
+    const star = e.endsWith('*');
+    const w = (star ? e.slice(0, -1) : e).replace(/-/g, ' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return star ? `${w}[a-z0-9]*` : w;
+  });
+  return new RegExp(` (?:${alts.join('|')})(?= )`);
+}
+// Les listes sont écrites en texte : on les découpe en entrées (expressions multi-mots connues + mots seuls)
+const MULTI = /(?:cessez-le-feu|coup d etat|ligne de front|premier ministre|assemblee nationale|campagne electorale|chef de l etat|president de la republique|cac 40|chiffre d affaires|taux d interet|marches financiers|cour d appel|cour de cassation|cour supreme|conseil constitutionnel|conseil d etat|droits de l homme|droits humains|mis en examen|peine de|garde a vue|essai clinique|decouverte scientifique|etude publiee|intelligence artificielle|gaz a effet de serre|feux de foret|incendie de foret|panneaux solaires|energie solaire|transition energetique|festival de musique|victoires de la musique|hip hop|pop star|festival de cannes|en salles|serie tele|serie televisee|espece menacee|especes menacees|espece protegee|especes protegees|refuge pour animaux|parc animalier|reserve naturelle|parc national|ligue 1|ligue des champions|premier league|serie a|real madrid|ballon d or|coupe de france|ligue europa|xv de france|top 14|six nations|all blacks|us open|open d australie|coupe davis|formule 1|grand prix de f1|grand prix du|grand prix de|grand prix d|mondial de football|mondial de rugby|tour de france|saut d obstacles|prix de l arc|jeux olympiques|coupe du monde|championnats du monde|championnat du monde|equipe de france)/g;
+const split = (s) => { const multi = s.match(MULTI) || []; const rest = s.replace(MULTI, ' ').split(/\s+/).filter(Boolean); return [...multi, ...rest]; };
+const TH = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, buildRx(split(v))]));
+const SPORTS = Object.fromEntries(Object.entries(SPORTS_KW).map(([k, v]) => [k, buildRx(split(v))]));
+const SPORT_ANY = buildRx(split(SPORT_ANY_KW));
+const POS = /record|succ[èe]s|r[ée]ussi|victoire|remporte|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|prot[ée]g|espoir|renaiss|r[ée]habilit|reboise|naissance|f[êe]te|c[ée]l[ée]br|h[ée]ro|g[ée]n[ée]reu|b[ée]n[ée]vol|exploit|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|m[ée]daille|champion|sacr[ée]|prim[ée]|bonne nouvelle|r[ée]introdu|en hausse|retour (de|du|des)|(^|[^a-zà-ÿ])n[ée]e?s? (au|dans|en)/i;
 const NEG = /mort|tu[ée]s?\b|d[ée]c[èe]s|victime|bless|attaque|guerre|crise|drame|explos|incendie|accident|chute|effondr|menace|condamn|violen|inqui[ée]t|meurtre|\bviol|arrest|pol[ée]mique|scandale|catastroph|s[ée]isme|inondation|famine|[ée]pid[ée]mie|faillite|licenci|gr[èe]ve|terror|bombard|frappe|d[ée]faite|perd|recul|alerte|danger|disparu|enl[èe]v|otage|fraude|corruption|proc[èe]s|pire|tension|sanction|expuls|aucun|\bpas\b|\bfin aux?\b|[ée]chec|refus|rejet|suspen|d[ée]ficit|accus|plainte|interdi|braconn|abattu|maltrait|extinction|menac/i;
 
 const ANIMAL_POS = /naissance|\bn[ée]e?s?\b|b[ée]b[ée]|sauv|r[ée]introdu|prot[ée]g|retour|en hausse|augment|d[ée]couv|adopt|soign|rel[âa]ch|lib[ée]r|record|nouvelle esp[èe]ce|r[ée]serve|refuge|magie|star|c[ée]l[ée]br|repeupl|observ[ée]|aper[çc]u|solidaire|bonne nouvelle/i;
@@ -74,9 +93,10 @@ const NEG_EXTRA = /meurt|[ée]teint|euthanasi|abattu|tu[ée]s?\b|d[ée]c[ée]d|m
 const ADS = /pr times|prtimes|newswire|business wire|globenewswire|moomoo|line today|tradingview|communiqu[ée] de presse|@press/i;
 function tag(t) {
   if (NEG_EXTRA.test(t)) t = t + ' mort'; // force le classement « mauvaise nouvelle »
-  const g = Object.keys(TH).filter(k => TH[k].test(t));
-  const sp = Object.keys(SPORTS).filter(k => SPORTS[k].test(t));
-  if (sp.length || SPORT_ANY.test(t)) g.push('sport');
+  const p = plain(t).replace(/ de concert /g, ' '); // « agir de concert » n'est pas de la musique
+  const g = Object.keys(TH).filter(k => TH[k].test(p));
+  const sp = Object.keys(SPORTS).filter(k => SPORTS[k].test(p));
+  if (sp.length || SPORT_ANY.test(p)) g.push('sport');
   const bad = NEG.test(t);
   // bonne nouvelle : positive, pas négative, et pas du sport (le sport a son propre thème)
   if (POS.test(t) && !bad && !g.includes('sport')) g.push('good');
