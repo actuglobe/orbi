@@ -345,7 +345,8 @@ function renderCountry(iso) {
     const a = fr.filter(filt), b = loc.filter(filt);
     let h = '';
     if (a.length) h += `<div class="sec-title">📰 Presse francophone · médias reconnus</div>` + newsList(a);
-    if (b.length) h += `<div class="sec-title">📍 À la une dans la ${esc(n.ed || 'presse locale')}</div><div class="sec-note">Titres traduits automatiquement · titre original en italique</div>` + newsList(b);
+    const ed = (n.ed || '').replace(/^presse /, 'édition ');
+    if (b.length) h += `<div class="sec-title">📍 Vu par les médias du pays</div><div class="sec-note">Articles de l’${esc(ed || 'édition locale')} de Google Actualités qui parlent de ce pays · traduits automatiquement, titre original en italique</div>` + newsList(b);
     return h ? h + upToDate() : `<div class="empty">${emptyMsg}</div>`;
   };
   if (m === 'all') body = sectionLists(() => true, 'Aucune actu de médias reconnus sur ce pays ces derniers jours.');
@@ -610,7 +611,9 @@ function openSources() {
     <h3>✔ Médias reconnus (${(src?.trusted || []).reduce((s, g) => s + g.names.length, 0)})</h3>
     ${(src?.trusted || []).map(g => `<div class="srcgroup"><b>${esc(g.group)}</b><div>${g.names.map(esc).join(' · ')}</div></div>`).join('')}
     <h3>📍 Presse locale traduite : ${nEd} pays</h3>
-    <div class="srcgroup"><div>${Object.keys(src?.editions || {}).map(iso => esc(S.byIso[iso]?.properties.name || iso)).sort((a, b) => a.localeCompare(b, 'fr')).join(' · ')}</div></div>
+    <p class="sec-note" style="margin:0 0 8px">Médias du pays effectivement utilisés lors de la collecte du jour (les plus fréquents en premier).</p>
+    ${Object.keys(src?.editions || {}).map(iso => [S.byIso[iso]?.properties.name || iso, S.daily?.locSources?.[iso] || []]).sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+      .map(([name, list]) => `<div class="srcgroup"><b>${esc(name)}</b><div>${list.length ? list.map(esc).join(' · ') : 'aucun article retenu aujourd’hui'}</div></div>`).join('')}
     <h3>Autres données</h3>
     <ul><li>Classements de football : ESPN (mis à jour chaque matin).</li><li>Fiches géopolitiques, mercato et rachats : rédigés à la main, sources citées dans chaque fiche.</li><li>Frontières : Natural Earth · Drapeaux : flagcdn.com</li></ul>`);
 }
