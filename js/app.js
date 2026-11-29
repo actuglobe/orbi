@@ -103,7 +103,7 @@ function baseColor(f) {
   if (m === 'eco' && dealsOf(iso).length) return '#a99bff';
   if (m === 'sport' && footOn() && S.daily?.football?.[iso] && (S.sub === 'all' || S.sub === 'foot')) return '#6fd66f';
   const n = c.th?.[m] || 0;
-  return n ? mix('#eef2f7', THEMES[m].color, Math.min(1, 0.25 + n / 8)) : NEUTRAL;
+  return n ? mix('#eef2f7', THEMES[m].color, Math.min(1, 0.5 + n / 8)) : NEUTRAL;
 }
 function capColor(f) {
   const c = baseColor(f);
@@ -359,7 +359,7 @@ function renderCountry(iso) {
       body += (fb ? standings(fb) : '') + (trs.length ? `<div class="sec-title">Mercato d'été 2026</div>` + trs.map(t => transferCard(S.transfers.transfers.indexOf(t))).join('') : '');
     }
     body += sectionLists((i) => has('sport')(i) && subOk(i), 'Pas d’actu sport récente pour ce pays.');
-  } else body = sectionLists(has(m), `Pas d’actu « ${THEMES[m].label.toLowerCase()} » repérée pour ce pays ces derniers jours.`);
+  } else body = sectionLists(has(m), `Pas d’actu « ${THEMES[m].label.toLowerCase()} » dans les médias reconnus pour ce pays ces derniers jours.<br><small>👉 Les actus ${THEMES[m].label.toLowerCase()} du monde entier sont dans la liste à gauche, et les pays colorés sur le globe en ont.</small>`);
 
   pc.innerHTML = headCountry(f)
     + `<div class="tabs">${modes.map(k => { const t = k === 'all' ? { icon: '🌍', label: 'Tout' } : THEMES[k]; return `<button class="tab ${k === m ? 'active' : ''}" data-tab="${k}">${t.icon} ${t.label}<span class="n">${cnt(k)}</span></button>`; }).join('')}</div>`
