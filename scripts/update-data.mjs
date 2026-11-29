@@ -90,7 +90,7 @@ const NEG = /mort|tu[ée]s?\b|d[ée]c[èe]s|victime|bless|attaque|guerre|crise|d
 
 const ANIMAL_POS = /naissance|\bn[ée]e?s?\b|b[ée]b[ée]|sauv|r[ée]introdu|prot[ée]g|retour|en hausse|augment|d[ée]couv|adopt|soign|rel[âa]ch|lib[ée]r|record|nouvelle esp[èe]ce|r[ée]serve|refuge|magie|star|c[ée]l[ée]br|repeupl|observ[ée]|aper[çc]u|solidaire|bonne nouvelle/i;
 const NEG_EXTRA = /meurt|[ée]teint|euthanasi|abattu|tu[ée]s?\b|d[ée]c[ée]d|mortalit|empoisonn|massacr|chass/i;
-const ADS = /pr times|prtimes|newswire|business wire|globenewswire|moomoo|line today|tradingview|communiqu[ée] de presse|@press/i;
+const ADS = /みんかぶ|株探|kabutan|minkabu|newscast|investing\.com|marketscreener|pr times|prtimes|newswire|business wire|globenewswire|moomoo|line today|tradingview|communiqu[ée] de presse|@press/i;
 function tag(t) {
   if (NEG_EXTRA.test(t)) t = t + ' mort'; // force le classement « mauvaise nouvelle »
   const p = plain(t).replace(/ de concert /g, ' '); // « agir de concert » n'est pas de la musique
@@ -107,6 +107,8 @@ function tag(t) {
   if (bad) o.b = 1;
   return o;
 }
+
+const INTL = /\bbbc\b|\bcnn\b|reuters|the guardian|al jazeera|associated press|\bap news\b|bloomberg|new york times|washington post|fox news|abc news|\bnbc\b|\bcbs\b|sky news|daily mail|the independent|telegraph|yahoo|\bmsn\b|forbes|cnbc|politico|euronews|\bdw\b|deutsche welle|france 24|\brfi\b|the economist|financial times|business insider|people\.com|tmz|variety|billboard/i;
 
 // ---------- Outils réseau ----------
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -144,11 +146,22 @@ async function gnewsFr(query, days = 3) {
   const xml = await get(`https://news.google.com/rss/search?q=${encodeURIComponent(query + ` when:${days}d`)}&hl=fr&gl=FR&ceid=FR:fr`);
   return xml ? parseRss(xml) : [];
 }
+// Édition locale : on CHERCHE les articles qui parlent du pays, dans la langue du pays
+// (ex. « エチオピア » n'est pas utile : au Japon on cherche « 日本 », en Éthiopie « Ethiopia »).
+// Exception : États-Unis et Royaume-Uni, où la une nationale est déjà centrée sur le pays.
 async function gnewsEdition(gl, hl) {
   const ceidLang = hl === 'pt-PT' ? 'pt-150' : hl;
-  const xml = await get(`https://news.google.com/rss?hl=${hl}&gl=${gl}&ceid=${gl}:${ceidLang}`);
+  let url = `https://news.google.com/rss?hl=${hl}&gl=${gl}&ceid=${gl}:${ceidLang}`;
+  if (!['US', 'GB'].includes(gl)) {
+    let name;
+    try { name = new Intl.DisplayNames([hl.split('-')[0] === 'no' ? 'nb' : hl.split('-')[0]], { type: 'region' }).of(gl); } catch { }
+    if (name && name !== gl) url = `https://news.google.com/rss/search?q=${encodeURIComponent(`"${name}" when:3d`)}&hl=${hl}&gl=${gl}&ceid=${gl}:${ceidLang}`;
+  }
+  const xml = await get(url);
   return xml ? parseRss(xml) : [];
 }
+// sites qui ne sont pas de la presse (encyclopédies, réseaux sociaux, institutions, fédérations…)
+const NOT_PRESS = /britannica|wikipedia|facebook|youtube|instagram|tiktok|linkedin|twitter|\bx\.com|tver|\.gov|government|regierung|ministry|minist[eè]re|ministerio|ejército|army|f[ée]d[ée]ra(tion|ción)|federa[çc][aã]o|federazione|olympic|olympics|association|協会|stiftung|institute|university|universit[éy]/i;
 // Traduction gratuite des titres (service Google non officiel, secours : MyMemory).
 // Sécurités : délai max par requête, coupe-circuit si un service échoue, budget de temps global.
 // Si la traduction est impossible, les titres restent en langue originale (l'appli l'indique).
@@ -229,6 +242,7 @@ const countriesIn = (t) => { const n = norm(t); return COUNTRY_RX.filter(c => c.
 const list = QUICK ? countries.filter(c => ['FR', 'US', 'UA', 'RU', 'CD', 'IR', 'JP', 'BR', 'PS', 'GB', 'SN', 'VN'].includes(c.iso)) : countries;
 console.log(`Actualités : ${list.length} pays…`);
 const news = {};
+const locSources = {}; // médias locaux réellement utilisés, par pays (affichés dans « Nos sources »)
 let stats = { fr: 0, loc: 0, rejected: 0, translated: 0 };
 await pool(list, 4, async (c) => {
   const name = q(c);
@@ -248,7 +262,9 @@ await pool(list, 4, async (c) => {
   const ed = SRC.editions[c.iso];
   if (ed && c.iso !== 'FR') {
     const [hl, adj] = ed;
-    let loc = (await gnewsEdition(c.iso, hl)).filter(i => !ADS.test(i.s)).slice(0, 20);
+    // section « presse locale » : on retire les grands médias internationaux (BBC, CNN…) sauf dans leur propre pays
+    const intlOk = (s) => !INTL.test(s) || (c.iso === 'GB' && /bbc|guardian|sky|independent|telegraph|financial times/i.test(s)) || (c.iso === 'US' && !/bbc|guardian|al jazeera|dw|france 24|rfi|euronews/i.test(s));
+    let loc = (await gnewsEdition(c.iso, hl)).filter(i => !ADS.test(i.s) && !NOT_PRESS.test(i.s) && intlOk(i.s)).slice(0, 20);
     if (loc.length) {
       if (!hl.startsWith('fr')) {
         const tr = await translate(loc.map(i => i.t), hl);
@@ -256,7 +272,9 @@ await pool(list, 4, async (c) => {
         stats.translated += tr.filter(Boolean).length;
       }
       news[c.iso].loc = cluster(loc.map(i => ({ ...i, k: 'loc', ...tag(i.t) })), 15);
-      news[c.iso].ed = `presse ${adj}`;
+      news[c.iso].ed = `édition ${adj}`;
+      const freq = {}; for (const i of loc) freq[i.s] = (freq[i.s] || 0) + 1;
+      locSources[c.iso] = Object.entries(freq).sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 8);
       stats.loc += news[c.iso].loc.length;
     }
   }
@@ -349,6 +367,6 @@ for (const [iso, v] of Object.entries(news)) {
   const mood = Math.round(((all.filter(i => i.g.includes('good')).length - all.filter(i => i.b).length) / n) * 100) / 100;
   counts[iso] = { n: all.length, fr: v.fr.length, loc: v.loc.length, th, mood, top: (v.fr[0] || v.loc[0])?.t || '', topGood: all.find(i => i.g.includes('good'))?.t || '' };
 }
-const out = { updatedAt: new Date().toISOString(), counts, themes, football, zoneNews, dealNews, stats };
+const out = { updatedAt: new Date().toISOString(), counts, themes, football, zoneNews, dealNews, stats, locSources };
 writeFileSync(ROOT + 'data/daily.json', JSON.stringify(out));
 console.log(`OK : ${stats.fr} articles de médias reconnus, ${stats.loc} de presse locale (${stats.translated} traduits), ${stats.rejected} écartés · ${Object.keys(football).length} championnats`);
