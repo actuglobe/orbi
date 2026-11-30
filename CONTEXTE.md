@@ -48,6 +48,23 @@ Elle a été construite à partir de `oral/retours-prof.md` et `oral/entretiens-
 
 **Mode « foot »** : l'ancien filtre Foot est devenu le thème Sport, avec un sous-filtre par sport. `?mode=foot` reste accepté et ouvre Sport → Foot.
 
+### Corrections du 30/11/2026 (nuit), après les tests du groupe
+
+| Problème constaté | Correction |
+|---|---|
+| Article sur une coopération militaire classé en Musique (« opéra » dans « coopération ») | Tri par **mots entiers** : listes `KW` dans `update-data.mjs`, `*` = toutes les fins de mot |
+| Rugby classé en Environnement (« un océan de bonheur ») | Un article de sport n'est plus classé aussi en environnement, culture, sciences, santé ou animaux. « Océan » ne compte que dans des expressions précises |
+| Articles hors sujet dans un pays (élections espagnoles en Russie) | **Filtre de pertinence** : le titre doit citer le pays, ses habitants, sa capitale ou une personnalité ou institution (`scripts/aliases.json`, 177 pays). France : accepté si aucun autre pays n'est cité. Environ 1 500 articles hors sujet écartés par jour |
+| Section locale avec des sujets étrangers (Harry Styles en Éthiopie) | La presse locale **cherche les articles qui parlent du pays**, dans la langue du pays. Sont retirés : médias internationaux, sites non-presse, communiqués, sites boursiers. Titre : « 📍 Vu par les médias du pays » |
+| Musique et Cinéma trop vides | Fusion en **🎭 Culture** (musique, cinéma, séries, expos, musées, théâtre, livres…) + recherche culture dans la langue de chaque pays. Les préférences existantes Musique et Cinéma sont converties automatiquement |
+| Un sous-marin nucléaire classé Good news | Un sujet militaire ou de conflit n'est jamais une bonne nouvelle |
+| Compteur « traduits » supérieur au nombre d'articles | On ne compte que les titres traduits réellement affichés |
+| Difficile de changer d'onglet sur ordinateur | Flèches ‹ ›, molette et glisser à la souris (onglets du panneau et barre de filtres) |
+| Publication GitHub qui échouait ou push refusé | Workflow en 2 étapes (collecte, puis publication), `checkout ref: main`, `git pull --rebase -X theirs` avant le push |
+
+**Questions du jury préparées** : `oral/questions-jury-sources-et-couts.md` (sélection des sources, droits voisins, coûts à l'échelle, point mort).
+**Piste encore ouverte** : une liste de médias validée **par pays** pour la presse locale, adossée à des critères externes (JTI de RSF, classement RSF, CPPAP). Pas encore faite.
+
 ## 3. Ce que fait l'appli (version 1, avant le 29/11/2026)
 
 | Filtre | Globe | Panneau du pays |

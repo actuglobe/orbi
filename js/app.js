@@ -15,13 +15,12 @@ const THEMES = {
   sante:         { label: 'Santé',           icon: '🩺', color: '#ff5d8f' },
   sciences:      { label: 'Sciences & tech', icon: '🔬', color: '#06b6d4' },
   environnement: { label: 'Environnement',   icon: '🌱', color: '#22a55a' },
-  musique:       { label: 'Musique',         icon: '🎵', color: '#d946ef' },
-  cinema:        { label: 'Cinéma',          icon: '🎬', color: '#f59e0b' },
+  culture:       { label: 'Culture',         icon: '🎭', color: '#d946ef' },
   sport:         { label: 'Sport',           icon: '🏅', color: '#2bb673' },
   animaux:       { label: 'Animaux',         icon: '🐾', color: '#c2771d' },
 };
 const SPORTS = { foot: '⚽ Foot', rugby: '🏉 Rugby', tennis: '🎾 Tennis', f1: '🏎️ F1 & moteurs', basket: '🏀 Basket', cyclisme: '🚴 Cyclisme', equitation: '🐎 Équitation', events: '🏆 Grands événements' };
-const DEFAULT_PREFS = { themes: ['good', 'geo', 'eco', 'sante', 'sciences', 'sport', 'animaux'], sports: Object.keys(SPORTS), zen: false, blocked: [], favs: [], done: false };
+const DEFAULT_PREFS = { themes: ['good', 'geo', 'eco', 'sante', 'sciences', 'culture', 'sport', 'animaux'], sports: Object.keys(SPORTS), zen: false, blocked: [], favs: [], done: false };
 
 // ---------- Réglages visuels ----------
 const OCEAN = '#4cc3f1';
@@ -43,7 +42,12 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const cut = (s, n = 170) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s);
 
 function loadPrefs() {
-  try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('orbi.prefs.v2') || '{}') }; } catch { return { ...DEFAULT_PREFS }; }
+  let p;
+  try { p = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('orbi.prefs.v2') || '{}') }; } catch { p = { ...DEFAULT_PREFS }; }
+  // ancienne version : Musique et Cinéma sont devenus « Culture »
+  if (p.themes.some(t => t === 'musique' || t === 'cinema')) p.themes = [...new Set(p.themes.map(t => (t === 'musique' || t === 'cinema') ? 'culture' : t))];
+  p.themes = p.themes.filter(t => THEMES[t]);
+  return p;
 }
 function savePrefs() { localStorage.setItem('orbi.prefs.v2', JSON.stringify(S.prefs)); }
 
@@ -129,8 +133,12 @@ world
   .onPolygonHover((f) => { S.hover = f; el.style.cursor = f ? 'pointer' : 'grab'; refreshPolygons(); })
   .onPolygonClick((f) => openCountry(f.properties.iso))
   .arcStartLat((a) => a.from[0]).arcStartLng((a) => a.from[1]).arcEndLat((a) => a.to[0]).arcEndLng((a) => a.to[1])
-  .arcDashLength(0.45).arcDashGap(0.15).arcDashAnimateTime(2200)
-  .arcStroke((a) => (S.focusArc && S.focusArc === a.ref ? 1.6 : a.stroke || 0.7))
+  // flèches : petits tirets qui avancent sur toute la longueur (on voit le sens partout), lentement
+  .arcDashLength(0.06).arcDashGap(0.035).arcDashInitialGap(() => Math.random()).arcDashAnimateTime((a) => a.slow ? 9000 : 6000)
+  // départ (petit point) et arrivée (gros point) des flèches
+  .pointLat('lat').pointLng('lng').pointColor('color').pointRadius('r').pointAltitude('alt').pointsMerge(false).pointsTransitionDuration(0)
+  .pointLabel((p) => p.label ? `<div class="tip"><b>${esc(p.label)}</b></div>` : '')
+  .arcStroke((a) => (S.focusArc && S.focusArc === a.ref ? 2 : a.stroke || 0.7))
   .arcColor((a) => (S.focusArc && S.focusArc !== a.ref) ? ['rgba(31,42,68,0.08)', 'rgba(31,42,68,0.12)'] : a.colors)
   .arcAltitudeAutoScale(0.55)
   .arcLabel((a) => `<div class="tip"><b>${esc(a.label)}</b>${a.sub ? `<div>${esc(a.sub)}</div>` : ''}</div>`)
@@ -211,13 +219,15 @@ function applyLayers() {
     }
     (S.transfers?.transfers || []).forEach((t, i) => arcs.push({
       from: [t.from.lat, t.from.lng], to: [t.to.lat, t.to.lng], label: `${t.player} · ${t.fee}`, sub: `${t.from.club} → ${t.to.club}`,
-      colors: ['#9be36b', '#1c8cf6'], stroke: 0.9, ref: 't' + i, onClick: () => openTransfer(i),
+      colors: ['#9be36b', '#1c8cf6'], stroke: 1, ref: 't' + i, onClick: () => openTransfer(i),
+      startColor: '#7ad14a', endColor: '#1c6ff6', fromLabel: `Départ : ${t.from.club}`, toLabel: `Arrivée : ${t.to.club}`,
     }));
   }
   if (m === 'eco') {
     const seen = new Set();
     for (const d of S.deals?.deals || []) {
-      arcs.push({ from: [d.buyer.lat, d.buyer.lng], to: [d.target.lat, d.target.lng], label: `${d.buyer.name} → ${d.target.name}`, sub: `${d.amount} · ${d.sector}`, colors: ['#c9bfff', '#6c3cf0'], stroke: 0.9, ref: d.id, onClick: () => openDeal(d.id) });
+      arcs.push({ from: [d.buyer.lat, d.buyer.lng], to: [d.target.lat, d.target.lng], label: `${d.buyer.name} → ${d.target.name}`, sub: `${d.amount} · ${d.sector}`, colors: ['#c9bfff', '#6c3cf0'], stroke: 1, ref: d.id, onClick: () => openDeal(d.id), slow: true,
+        startColor: '#a99bff', endColor: '#4c1fd6', fromLabel: `Acheteur : ${d.buyer.name}`, toLabel: `Cible : ${d.target.name}` });
       for (const [co, ico] of [[d.buyer, '💼'], [d.target, '🎯']]) {
         if (seen.has(co.name)) continue; seen.add(co.name);
         html.push({ lat: co.lat, lng: co.lng, el: badge({ emoji: ico, label: co.name, cls: 'co', title: co.name, onClick: () => openDeal(d.id) }) });
@@ -225,7 +235,7 @@ function applyLayers() {
     }
   }
   // thèmes « mondiaux » (animaux, musique…) : un badge là où l'histoire se passe
-  if (THEMES[m] && !['geo', 'eco', 'good'].includes(m)) {
+  if (THEMES[m] && !['geo', 'eco', 'good', 'sport'].includes(m)) {
     const per = {};
     for (const it of (S.daily?.themes?.[m] || []).filter(visible).filter(subOk)) for (const iso of it.iso || []) (per[iso] ||= []).push(it);
     for (const [iso, its] of Object.entries(per)) {
@@ -237,10 +247,29 @@ function applyLayers() {
     html.push({ lat: S.marker.lat, lng: S.marker.lng, el: badge({ emoji: S.marker.emoji, label: S.marker.label, cls: 'focus' }) });
     rings.push({ lat: S.marker.lat, lng: S.marker.lng, color: S.marker.color });
   }
-  world.arcsData(arcs).pathsData(paths).ringsData(rings).htmlElementsData(html);
+  // extrémités des flèches transfert / rachat : départ = petit point clair, arrivée = gros point foncé
+  const points = [];
+  for (const a of arcs) {
+    if (!a.endColor) continue;
+    const dim = S.focusArc && S.focusArc !== a.ref;
+    points.push({ lat: a.from[0], lng: a.from[1], color: dim ? 'rgba(31,42,68,0.12)' : a.startColor, r: 0.55, alt: 0.015, label: a.fromLabel });
+    points.push({ lat: a.to[0], lng: a.to[1], color: dim ? 'rgba(31,42,68,0.15)' : a.endColor, r: 0.95, alt: 0.03, label: a.toLabel });
+  }
+  world.arcsData(arcs).pathsData(paths).ringsData(rings).htmlElementsData(html).pointsData(points);
 }
 function setMarker(m) { S.marker = m; applyLayers(); }
 const subOk = (it) => S.mode !== 'sport' || S.sub === 'all' || (it.sp || []).includes(S.sub);
+
+// ---------- Défilement horizontal à la souris (molette + glisser) ----------
+function hScroll(el) {
+  if (!el || el._hs) return; el._hs = true;
+  el.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  let down = false, x0 = 0, s0 = 0, moved = false;
+  el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = true; moved = false; x0 = e.clientX; s0 = el.scrollLeft; });
+  window.addEventListener('pointermove', (e) => { if (!down) return; const dx = e.clientX - x0; if (Math.abs(dx) > 5) moved = true; el.scrollLeft = s0 - dx; });
+  window.addEventListener('pointerup', () => { down = false; });
+  el.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
 
 // ---------- Barre de filtres ----------
 function renderFilters() {
@@ -250,6 +279,7 @@ function renderFilters() {
     const t = m === 'all' ? { label: 'Tout', icon: '🌍', color: '#1cb0f6' } : THEMES[m];
     return `<button data-mode="${m}" class="chip ${m === S.mode ? 'active' : ''}" style="--c:${t.color}"><span>${t.icon}</span>${t.label}</button>`;
   }).join('') + `<button class="chip edit" data-edit="1"><span>＋</span>Mes thèmes</button>`;
+  hScroll($('#filters'));
 }
 $('#filters').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -363,9 +393,12 @@ function renderCountry(iso) {
   } else body = sectionLists(has(m), `Pas d’actu « ${THEMES[m].label.toLowerCase()} » dans les médias reconnus pour ce pays ces derniers jours.<br><small>👉 Les actus ${THEMES[m].label.toLowerCase()} du monde entier sont dans la liste à gauche, et les pays colorés sur le globe en ont.</small>`);
 
   pc.innerHTML = headCountry(f)
-    + `<div class="tabs">${modes.map(k => { const t = k === 'all' ? { icon: '🌍', label: 'Tout' } : THEMES[k]; return `<button class="tab ${k === m ? 'active' : ''}" data-tab="${k}">${t.icon} ${t.label}<span class="n">${cnt(k)}</span></button>`; }).join('')}</div>`
+    + `<div class="tabs-wrap"><button class="tabs-arrow" data-dir="-1" aria-label="Thèmes précédents">‹</button><div class="tabs">${modes.map(k => { const t = k === 'all' ? { icon: '🌍', label: 'Tout' } : THEMES[k]; return `<button class="tab ${k === m ? 'active' : ''}" data-tab="${k}">${t.icon} ${t.label}<span class="n">${cnt(k)}</span></button>`; }).join('')}</div><button class="tabs-arrow" data-dir="1" aria-label="Thèmes suivants">›</button></div>`
     + body;
   pc.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.tab)));
+  const tabsEl = pc.querySelector('.tabs');
+  hScroll(tabsEl);
+  pc.querySelectorAll('.tabs-arrow').forEach(b => b.addEventListener('click', () => tabsEl.scrollBy({ left: +b.dataset.dir * 220, behavior: 'smooth' })));
   pc.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { S.sub = b.dataset.sub; applyLayers(); refreshPolygons(); renderCountry(iso); renderHighlights(); }));
   bindCards();
   const act = pc.querySelector('.tab.active'); if (act) act.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -602,7 +635,7 @@ function openSources() {
   openModal(`
     <h2>ℹ️ Nos sources et notre méthode</h2>
     <p class="lead">D’où vient chaque info, et comment on la choisit.</p>
-    ${st ? `<div class="statrow"><div class="stat"><b>${st.fr}</b><span>articles de médias reconnus</span></div><div class="stat"><b>${st.loc}</b><span>articles de presse locale (${st.translated} traduits)</span></div><div class="stat"><b>${st.rejected}</b><span>articles de sites non reconnus écartés</span></div></div>
+    ${st ? `<div class="statrow"><div class="stat"><b>${st.fr}</b><span>articles de médias reconnus</span></div><div class="stat"><b>${st.loc}</b><span>articles de presse locale (${st.translated} traduits)</span></div><div class="stat"><b>${st.rejected}</b><span>articles de sites non reconnus écartés</span></div>${st.offtopic != null ? `<div class="stat"><b>${st.offtopic}</b><span>articles hors sujet écartés (le titre ne parle pas du pays)</span></div>` : ''}</div>
     <p class="sec-note">Collecte automatique du ${new Date(S.daily.updatedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>` : ''}
     <h3>Comment ça marche</h3>
     <ul>${(src?.method || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>

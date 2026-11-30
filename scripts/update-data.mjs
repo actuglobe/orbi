@@ -46,16 +46,15 @@ const q = (c) => QUERY[c.iso] || (/[\s-]/.test(c.name) ? `"${c.name}"` : c.name)
 // Mots-clés sans accents, comparés à des MOTS ENTIERS du titre (pour éviter « opéra » dans « coopération »).
 // Un mot terminé par * accepte toutes les fins (ex. « medecin* » → médecin, médecins, médecine).
 const KW = {
-  geo: 'guerre* conflit* armee armees militaire* soldat* frappe* bombard* missile* drone* attaque* otage* cessez-le-feu sanction* diplomat* negociation* coup d etat rebelle* terroris* jihad* djihad* refugie* nucleaire* otan onu blocus invasion offensive* annexion front ligne de front',
-  politique: 'election* electora* scrutin* vote votes voter presidentielle* legislatives municipales europeennes gouvernement* premier ministre parlement* parlementaire* assemblee nationale senat senateur* parti partis depute* deputee* ministre* opposition coalition referendum campagne electorale chef de l etat president de la republique',
-  eco: 'entreprise* rachat* rachete* acquisition* fusion* milliard* bourse cac 40 pib inflation economi* croissance investiss* usine* emplois chomage licenci* exportation* importation* douane* start-up startup* pdg chiffre d affaires banque* bancaire* petrole industri* commerce commercial* budget* dette* taux d interet salaire* salarie* marches financiers actionnaire* faillite* recession',
-  droit: 'justice judiciaire* tribunal tribunaux proces juge juges jugement* condamne* condamnation* cour d appel cour de cassation cour supreme conseil constitutionnel conseil d etat avocat* plainte* loi lois legislation droits de l homme droits humains mis en examen verdict* peine de prison* parquet garde a vue incarcer* inculp* acquitt* magistrat*',
-  sante: 'sante medecin* medical* medicale* hopital hopitaux maladie* virus epidemie* vaccin* cancer* patients soins oms pandemie* grippe diabete chirurg* medicament* pharmac* alzheimer vih sida paludisme dengue cholera mpox therapie* essai clinique infirmier* infirmiere*',
-  sciences: 'science* scientifique* chercheur* chercheuse* decouverte scientifique etude publiee spatial* spatiale* nasa esa cnes fusee* satellite* astronom* planete* telescope* technologi* intelligence artificielle ia robot* numerique* quantique* physicien* biolog* fossile* archeolog* genetique* dinosaure* laboratoire* asteroide* comete*',
-  environnement: 'climat* environnement* ecolog* biodiversite pollution* co2 carbone gaz a effet de serre rechauffement secheresse* inondation* canicule* feux de foret incendie de foret renouvelable* panneaux solaires energie solaire eolienne* deforestation ocean oceans plastique transition energetique glacier* recyclage cop28 cop29 cop30 cop31',
-  musique: 'musique* musicien* musicienne* musical musicale musicales concert concerts album* chanteur* chanteuse* chanson* rappeur* rappeuse* rap festival de musique orchestre* opera operas grammy* victoires de la musique eurovision rock jazz hip-hop hip hop rnb pop star chorale clip dj',
-  cinema: 'cinema* film films realisateur* realisatrice* actrice* comedien* comedienne* oscar* cesars festival de cannes box-office netflix tournage* long-metrage* court-metrage* documentaire* mostra berlinale en salles serie tele serie televisee bande-annonce hollywood',
-  animaux: 'animal animaux espece menacee especes menacees espece protegee especes protegees faune oiseau* baleine* tortue* elephant* lion lions lionne* tigre* panda* ours loup loups louve* gorille* singe* chimpanze* requin* rhinoceros girafe* zoo zoos refuge pour animaux spa veterinaire* lynx koala* guepard* orang-outan* abeille* parc animalier reserve naturelle parc national chien chiens chiot* chat chats chaton* hippopotame* phoque* manchot* pingouin* loutre* castor* ane anes',
+  geo: 'guerre* conflit* armee armees militaire* soldat* frappes frappe-aerienne frappes-aeriennes frappe-de-drone frappes-de-drones frappe-israelienne frappe-russe frappe-americaine bombard* missile* drone* attaque* otage* cessez-le-feu sanctions diplomat* negociation* coup-d-etat putsch* rebelle* terroris* jihad* djihad* refugie* arme-nucleaire armes-nucleaires nucleaire-iranien essai-nucleaire menace-nucleaire otan onu blocus invasion offensive* annexion ligne-de-front casques-bleus genocide*',
+  politique: 'election* electora* scrutin* vote votes voter presidentielle* legislatives municipales europeennes gouvernement* premier-ministre parlement* parlementaire* assemblee-nationale senat senateur* parti-politique partis-politiques parti-socialiste parti-communiste parti-democrate parti-republicain rassemblement-national france-insoumise depute* deputee* ministre* opposant* coalition referendum campagne-electorale chef-de-l-etat president-de-la-republique motion-de-censure',
+  eco: 'entreprise* rachat* rachete* acquisition* fusion* milliard* bourse-de-paris cac-40 wall-street indices-boursiers pib inflation economi* croissance investiss* usine* emplois chomage licenci* exportation* importation* douane* droits-de-douane start-up startup* pdg chiffre-d-affaires banque* bancaire* petrole industri* commerce commercial* budget* dette* taux-d-interet salaire* salarie* marches-financiers actionnaire* faillite* recession',
+  droit: 'justice judiciaire* tribunal tribunaux proces juge juges jugement* condamne* condamnation* cour-d-appel cour-de-cassation cour-supreme conseil-constitutionnel conseil-d-etat avocat* plainte* loi lois legislation droits-de-l-homme droits-humains mis-en-examen verdict* peine-de-prison peine-de-mort prison* parquet garde-a-vue incarcer* inculp* acquitt* magistrat*',
+  sante: 'sante medecin* medical* medicale* hopital hopitaux maladie* epidemie* vaccin* cancer* patients soins oms pandemie* grippe diabete chirurg* medicament* pharmac* alzheimer vih sida paludisme dengue cholera mpox therapie* essai-clinique infirmier* infirmiere*',
+  sciences: 'science sciences scientifique* chercheur* chercheuse* decouverte-scientifique etude-publiee spatial* spatiale* nasa esa cnes fusee* satellite* astronom* telescope* technologi* intelligence-artificielle ia robot* numerique* quantique* physicien* biolog* fossile* archeolog* genetique* dinosaure* laboratoire* asteroide* comete*',
+  environnement: 'climatique* rechauffement-climatique changement-climatique dereglement-climatique crise-climatique sur-le-climat pour-le-climat accord-de-paris environnement* ecolog* biodiversite pollution* co2 carbone gaz-a-effet-de-serre secheresse* inondation* canicule* feux-de-foret incendie-de-foret renouvelable* panneaux-solaires energie-solaire eolienne* deforestation oceans ocean-atlantique ocean-pacifique ocean-indien ocean-arctique protection-des-oceans pollution-plastique dechets-plastiques transition-energetique glacier* recyclage cop28 cop29 cop30 cop31',
+  culture: 'musique* musicien* musicienne* musical musicale musicales concert concerts album* chanteur* chanteuse* chanson* rappeur* rappeuse* rap festival* orchestre* opera operas grammy* victoires-de-la-musique eurovision rock jazz hip-hop rnb pop-star chorale clip dj cinema* film films realisateur* realisatrice* actrice* comedien* comedienne* oscar* cesars festival-de-cannes box-office netflix tournage* long-metrage* court-metrage* documentaire* mostra berlinale en-salles serie-tele serie-televisee bande-annonce hollywood expo musee* peintre* peinture* sculpt* artiste* art-contemporain galerie* vernissage retrospective* biennale patrimoine-culturel theatre* piece-de-theatre danse* danseu* ballet* litterature* romancier* romanciere* ecrivain* ecrivaine* prix-goncourt bande-dessinee manga* spectacle* humoriste* photographe* salon-du-livre bibliotheque* culturel culturels culturelle culturelles ministre-de-la-culture ministere-de-la-culture',
+  animaux: 'animal animaux espece-menacee especes-menacees espece-protegee especes-protegees faune oiseau* baleine* tortue* elephant* lion lions lionne* tigres tigre-du-bengale panda* ours loup loups louve* gorille* singe* chimpanze* requin* rhinoceros girafe* zoo zoos refuge-pour-animaux veterinaire* lynx koala* guepard* orang-outan* abeille* parc-animalier reserve-naturelle parc-national chien chiens chiot* chat chats chaton* hippopotame* phoque* manchot* pingouin* loutre* castor* ane anes',
 };
 const SPORTS_KW = {
   foot: 'football* foot ligue 1 ligue des champions premier league liga serie a bundesliga mercato psg om real madrid barca ballon d or fifa uefa coupe de france ligue europa',
@@ -85,21 +84,24 @@ const split = (s) => { const multi = s.match(MULTI) || []; const rest = s.replac
 const TH = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, buildRx(split(v))]));
 const SPORTS = Object.fromEntries(Object.entries(SPORTS_KW).map(([k, v]) => [k, buildRx(split(v))]));
 const SPORT_ANY = buildRx(split(SPORT_ANY_KW));
-const POS = /record|succ[èe]s|r[ée]ussi|victoire|remporte|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|prot[ée]g|espoir|renaiss|r[ée]habilit|reboise|naissance|f[êe]te|c[ée]l[ée]br|h[ée]ro|g[ée]n[ée]reu|b[ée]n[ée]vol|exploit|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|m[ée]daille|champion|sacr[ée]|prim[ée]|bonne nouvelle|r[ée]introdu|en hausse|retour (de|du|des)|(^|[^a-zà-ÿ])n[ée]e?s? (au|dans|en)/i;
+const POS = /record|succ[èe]s|r[ée]ussi|victoire|remporte|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|espoir|renaiss|r[ée]habilit|reboise|naissance|f[êe]te|c[ée]l[ée]br|h[ée]ro|g[ée]n[ée]reu|b[ée]n[ée]vol|exploit|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|m[ée]daille|champion|sacr[ée]|prim[ée]|bonne nouvelle|r[ée]introdu|(^|[^a-zà-ÿ])n[ée]e?s? (au|dans|en)/i;
 const NEG = /mort|tu[ée]s?\b|d[ée]c[èe]s|victime|bless|attaque|guerre|crise|drame|explos|incendie|accident|chute|effondr|menace|condamn|violen|inqui[ée]t|meurtre|\bviol|arrest|pol[ée]mique|scandale|catastroph|s[ée]isme|inondation|famine|[ée]pid[ée]mie|faillite|licenci|gr[èe]ve|terror|bombard|frappe|d[ée]faite|perd|recul|alerte|danger|disparu|enl[èe]v|otage|fraude|corruption|proc[èe]s|pire|tension|sanction|expuls|aucun|\bpas\b|\bfin aux?\b|[ée]chec|refus|rejet|suspen|d[ée]ficit|accus|plainte|interdi|braconn|abattu|maltrait|extinction|menac/i;
 
 const ANIMAL_POS = /naissance|\bn[ée]e?s?\b|b[ée]b[ée]|sauv|r[ée]introdu|prot[ée]g|retour|en hausse|augment|d[ée]couv|adopt|soign|rel[âa]ch|lib[ée]r|record|nouvelle esp[èe]ce|r[ée]serve|refuge|magie|star|c[ée]l[ée]br|repeupl|observ[ée]|aper[çc]u|solidaire|bonne nouvelle/i;
 const NEG_EXTRA = /meurt|[ée]teint|euthanasi|abattu|tu[ée]s?\b|d[ée]c[ée]d|mortalit|empoisonn|massacr|chass/i;
 const ADS = /みんかぶ|株探|kabutan|minkabu|newscast|investing\.com|marketscreener|pr times|prtimes|newswire|business wire|globenewswire|moomoo|line today|tradingview|communiqu[ée] de presse|@press/i;
+const STRONG_GEO = / (guerre|militaire|armee|missile|bombard|frappe|otage|terroris|cessez le feu|sanctions|invasion|exclu|exclue|boycott)/;
 function tag(t) {
   if (NEG_EXTRA.test(t)) t = t + ' mort'; // force le classement « mauvaise nouvelle »
-  const p = plain(t).replace(/ de concert /g, ' '); // « agir de concert » n'est pas de la musique
+  const p = plain(t).replace(/ de concert /g, ' ').replace(/ sciences po /g, ' '); // « agir de concert » n'est pas de la musique
   const g = Object.keys(TH).filter(k => TH[k].test(p));
   const sp = Object.keys(SPORTS).filter(k => SPORTS[k].test(p));
-  if (sp.length || SPORT_ANY.test(p)) g.push('sport');
+  // un article de sport ne compte pas aussi en environnement, culture… (« un océan de bonheur »)
+  if (sp.length || SPORT_ANY.test(p)) { g.push('sport'); for (const x of ['environnement', 'culture', 'sciences', 'sante', 'animaux', ...(STRONG_GEO.test(p) ? [] : ['geo'])]) { const k = g.indexOf(x); if (k >= 0) g.splice(k, 1); } }
   const bad = NEG.test(t);
   // bonne nouvelle : positive, pas négative, et pas du sport (le sport a son propre thème)
-  if (POS.test(t) && !bad && !g.includes('sport')) g.push('good');
+  // (et jamais un sujet militaire ou de conflit : « sous-marin nucléaire inauguré » n'est pas une bonne nouvelle)
+  if (POS.test(t) && !bad && !g.includes('sport') && !g.includes('geo')) g.push('good');
   // animaux : uniquement les nouvelles clairement positives (« good vibe »)
   if (g.includes('animaux') && (bad || !ANIMAL_POS.test(t))) g.splice(g.indexOf('animaux'), 1);
   const o = { g };
@@ -159,6 +161,30 @@ async function gnewsEdition(gl, hl) {
   }
   const xml = await get(url);
   return xml ? parseRss(xml) : [];
+}
+// nom du pays dans la langue de son édition (« 日本 », « Brasil », « Россия »…)
+function localName(gl, hl) {
+  try { const n = new Intl.DisplayNames([hl.split('-')[0] === 'no' ? 'nb' : hl.split('-')[0]], { type: 'region' }).of(gl); return n && n !== gl ? n : null; } catch { return null; }
+}
+async function gnewsEditionQuery(gl, hl, query, days = 7) {
+  const ceidLang = hl === 'pt-PT' ? 'pt-150' : hl;
+  const xml = await get(`https://news.google.com/rss/search?q=${encodeURIComponent(`${query} when:${days}d`)}&hl=${hl}&gl=${gl}&ceid=${gl}:${ceidLang}`);
+  return xml ? parseRss(xml) : [];
+}
+// mots « culture » traduits une fois par langue (film, album, concert…), pour chercher dans la presse du pays
+const CULTURE_FR = ['film', 'album', 'concert', 'exposition', 'musée', 'chanteur', 'cinéma', 'série', 'festival', 'théâtre'];
+const cultureCache = {};
+async function cultureWords(hl) {
+  const lang = hl.split('-')[0];
+  if (lang === 'fr') return CULTURE_FR;
+  if (lang in cultureCache) return cultureCache[lang];
+  let out = null;
+  try {
+    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=fr&tl=${lang === 'zh' ? hl : lang}&` + CULTURE_FR.map(w => 'q=' + encodeURIComponent(w)).join('&');
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(10000) });
+    if (r.ok) { const j = (await r.json()).map(x => Array.isArray(x) ? x[0] : x); if (j.length === CULTURE_FR.length && j.every(x => typeof x === 'string')) out = [...new Set(j.map(w => w.trim()).filter(Boolean))]; }
+  } catch { }
+  return (cultureCache[lang] = out);
 }
 // sites qui ne sont pas de la presse (encyclopédies, réseaux sociaux, institutions, fédérations…)
 const NOT_PRESS = /britannica|wikipedia|facebook|youtube|instagram|tiktok|linkedin|twitter|\bx\.com|tver|\.gov|government|regierung|ministry|minist[eè]re|ministerio|ejército|army|f[ée]d[ée]ra(tion|ción)|federa[çc][aã]o|federazione|olympic|olympics|association|協会|stiftung|institute|university|universit[éy]/i;
@@ -234,7 +260,14 @@ const COUNTRY_RX = countries.filter(c => !['AQ', 'TF', 'CY-N', 'SO-S'].includes(
 });
 // un article de presse régionale française sans pays cité parle presque toujours de la France
 const FR_REGIONAL = SRC.trusted.find(g => g.group.includes('régionale')).names.map(norm);
-const countriesIn = (t) => { const n = norm(t); return COUNTRY_RX.filter(c => c.rx.test(n)).map(c => c.iso).slice(0, 3); };
+// Mots qui désignent chaque pays (nom + habitants + capitale + lieux et personnalités : scripts/aliases.json)
+const ALIASES = J('scripts/aliases.json');
+const MENTION = Object.fromEntries(countries.map(c => [c.iso, buildRx([plain(c.name).trim(), ...(ALIASES[c.iso] || '').split(/\s+/).filter(Boolean)])]));
+const mentions = (iso, t) => MENTION[iso]?.test(plain(t));
+const countriesIn = (t) => { const p = plain(t); return countries.filter(c => !['AQ', 'TF', 'CY-N', 'SO-S'].includes(c.iso) && MENTION[c.iso].test(p)).map(c => c.iso).slice(0, 3); };
+// L'article parle-t-il vraiment du pays ? Son TITRE doit citer le pays (ou ses habitants, sa capitale…).
+// Pour la France, la presse française parle de la France sans la nommer : on accepte si aucun autre pays n'est cité.
+const aboutCountry = (iso, t) => mentions(iso, t) || (iso === 'FR' && countriesIn(t).every(x => x === 'FR'));
 
 // =============================================================
 // 1. Actus par pays (presse francophone reconnue + presse locale traduite)
@@ -243,17 +276,18 @@ const list = QUICK ? countries.filter(c => ['FR', 'US', 'UA', 'RU', 'CD', 'IR', 
 console.log(`Actualités : ${list.length} pays…`);
 const news = {};
 const locSources = {}; // médias locaux réellement utilisés, par pays (affichés dans « Nos sources »)
-let stats = { fr: 0, loc: 0, rejected: 0, translated: 0 };
+let stats = { fr: 0, loc: 0, rejected: 0, offtopic: 0, translated: 0 };
 await pool(list, 4, async (c) => {
   const name = q(c);
   const raw = [
     ...await gnewsFr(name, 3),
-    ...await gnewsFr(`${name} (santé OR science OR environnement OR musique OR film OR justice OR économie OR entreprise OR élection)`, 7),
+    ...await gnewsFr(`${name} (santé OR science OR environnement OR culture OR film OR album OR exposition OR justice OR économie OR entreprise OR élection)`, 7),
     ...await gnewsFr(`${name} (record OR succès OR découverte OR inauguration OR solidarité OR innovation OR sauvetage OR espoir OR "bonne nouvelle")`, 7),
   ];
   const seen = new Set();
   const fr = raw.filter(i => { const k = i.t.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
     .filter(i => { const ok = isTrusted(i.s); if (!ok) stats.rejected++; return ok; })
+    .filter(i => { const ok = aboutCountry(c.iso, i.t); if (!ok) stats.offtopic++; return ok; })
     .sort((a, b) => b.d.localeCompare(a.d))
     .map(i => ({ ...i, ...tag(i.t) }));
   news[c.iso] = { fr: cluster(fr, 45), loc: [], ed: null };
@@ -264,14 +298,23 @@ await pool(list, 4, async (c) => {
     const [hl, adj] = ed;
     // section « presse locale » : on retire les grands médias internationaux (BBC, CNN…) sauf dans leur propre pays
     const intlOk = (s) => !INTL.test(s) || (c.iso === 'GB' && /bbc|guardian|sky|independent|telegraph|financial times/i.test(s)) || (c.iso === 'US' && !/bbc|guardian|al jazeera|dw|france 24|rfi|euronews/i.test(s));
-    let loc = (await gnewsEdition(c.iso, hl)).filter(i => !ADS.test(i.s) && !NOT_PRESS.test(i.s) && intlOk(i.s)).slice(0, 20);
+    const okLocal = (i) => !ADS.test(i.s) && !NOT_PRESS.test(i.s) && intlOk(i.s);
+    let loc = (await gnewsEdition(c.iso, hl)).filter(okLocal).slice(0, 20);
+    // culture vue par les médias du pays : recherche « pays + film / album / exposition… » dans la langue du pays
+    const cw = await cultureWords(hl);
+    if (cw) {
+      const extra = (await gnewsEditionQuery(c.iso, hl, `${localName(c.iso, hl) ? `"${localName(c.iso, hl)}" ` : ''}(${cw.join(' OR ')})`, 7)).filter(okLocal).filter(i => !loc.some(x => x.t === i.t)).slice(0, 8);
+      loc.push(...extra.map(i => ({ ...i, _culture: true })));
+    }
     if (loc.length) {
       if (!hl.startsWith('fr')) {
         const tr = await translate(loc.map(i => i.t), hl);
         loc = loc.map((i, k) => tr[k] ? { ...i, o: i.t, t: tr[k] } : i);
-        stats.translated += tr.filter(Boolean).length;
       }
-      news[c.iso].loc = cluster(loc.map(i => ({ ...i, k: 'loc', ...tag(i.t) })), 15);
+      // les articles de la recherche culture ne sont gardés que s'ils sont bien classés « culture »
+      const tagged = loc.map(({ _culture, ...i }) => ({ ...i, k: 'loc', ...tag(i.t), _culture })).filter(i => !i._culture || i.g.includes('culture')).map(({ _culture, ...i }) => i);
+      news[c.iso].loc = cluster(tagged, 20);
+      stats.translated += news[c.iso].loc.filter(i => i.o).length; // seulement les titres traduits réellement affichés
       news[c.iso].ed = `édition ${adj}`;
       const freq = {}; for (const i of loc) freq[i.s] = (freq[i.s] || 0) + 1;
       locSources[c.iso] = Object.entries(freq).sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 8);
@@ -290,8 +333,7 @@ const THEME_Q = {
   sante: ['santé OR médecine OR hôpital', 'découverte médicale OR traitement OR vaccin'],
   sciences: ['découverte scientifique OR chercheurs OR astronomie', 'intelligence artificielle OR innovation OR espace'],
   environnement: ['climat OR biodiversité OR environnement', 'énergie renouvelable OR pollution OR océans'],
-  musique: ['musique OR concert OR album', 'chanteur OR chanteuse OR festival de musique'],
-  cinema: ['cinéma OR film OR réalisateur', 'série OR festival de film OR box-office'],
+  culture: ['musique OR concert OR album', 'cinéma OR film OR série', 'exposition OR musée OR "art contemporain"', 'théâtre OR littérature OR festival'],
   droit: ['justice OR tribunal OR procès', 'loi OR Conseil constitutionnel OR Cour suprême'],
   politique: ['élection OR gouvernement OR parlement'],
   good: ['"bonne nouvelle" OR solidarité OR sauvetage', 'record OR inauguration OR première mondiale'],
@@ -304,8 +346,11 @@ await pool(Object.entries(THEME_Q), 3, async ([th, qs]) => {
   for (const qq of qs) items.push(...await gnewsFr(qq, th === 'animaux' ? 14 : 3));
   const seen = new Set();
   items = items.filter(i => isTrusted(i.s)).filter(i => { const k = i.t.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
-    .map(i => { let iso = countriesIn(i.t); if (!iso.length && FR_REGIONAL.some(n => norm(i.s).includes(n))) iso = ['FR']; return { ...i, ...tag(i.t), iso }; })
+    .map(i => ({ ...i, ...tag(i.t), iso: countriesIn(i.t) }))
     .filter(i => i.g.includes(th));
+  // presse régionale française sans pays cité → France, mais au plus 6 par thème (pour ne pas écraser les autres pays)
+  let frRegional = 0;
+  for (const i of items) if (!i.iso.length && frRegional < 6 && FR_REGIONAL.some(n => norm(i.s).includes(n))) { i.iso = ['FR']; frRegional++; }
   items.sort((a, b) => b.d.localeCompare(a.d));
   themes[th] = cluster(items, th === 'sport' ? 60 : 30);
   // les articles thématiques qui citent un pays sont ajoutés à ce pays

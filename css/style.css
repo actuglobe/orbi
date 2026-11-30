@@ -154,7 +154,12 @@ a { color: var(--blue-d); }
 .p-flag { width: 54px; height: 38px; border-radius: 8px; object-fit: cover; box-shadow: 0 0 0 2px var(--line); flex: none; background: #f2f5fa; display: grid; place-items: center; font-size: 26px; }
 .p-name { font-size: 24px; font-weight: 900; line-height: 1.1; }
 .p-meta { font-size: 13px; color: var(--ink-2); font-weight: 700; margin-top: 2px; }
-.tabs { display: flex; gap: 6px; margin: 16px 0 6px; overflow-x: auto; scrollbar-width: none; }
+.tabs-wrap { display: flex; align-items: center; gap: 4px; margin: 16px 0 6px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; padding-bottom: 4px; cursor: grab; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs-arrow { flex: none; width: 28px; height: 32px; border: 2px solid var(--line); background: #fff; border-radius: 10px; font-weight: 900; font-size: 18px; line-height: 1; color: var(--ink-2); box-shadow: 0 2px 0 var(--line); }
+.tabs-arrow:hover { background: #f2f7ff; }
+@media (max-width: 760px) { .tabs-arrow { display: none; } }
 .tab {
   border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 6px 10px;
   font-weight: 800; font-size: 13px; white-space: nowrap; box-shadow: 0 3px 0 var(--line);
@@ -246,6 +251,8 @@ table.standings { width: 100%; border-collapse: collapse; font-size: 13.5px; fon
 .gbadge.s1 .e { background: #fff8d6; }
 .gbadge.logo { padding: 3px; }
 .gbadge.logo img { width: 22px; height: 22px; object-fit: contain; }
+body.zoomed .gbadge.theme .lbl { display: none; }
+.gbadge.theme:hover .lbl { display: inline; }
 .gbadge.focus { border-color: var(--ink); background: var(--ink); color: #fff; z-index: 5; }
 .gbadge.focus .lbl { display: inline; }
 .gbadge.focus .e { background: #fff; }
