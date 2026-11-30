@@ -1,0 +1,350 @@
+{
+ "FR|Paris Saint-Germain": [
+  48.86,
+  2.32
+ ],
+ "FR|Paris FC": [
+  48.86,
+  2.32
+ ],
+ "FR|Marseille": [
+  43.3,
+  5.38
+ ],
+ "GB|Arsenal": [
+  51.51,
+  -0.13
+ ],
+ "GB|Manchester City": [
+  53.44,
+  -2.23
+ ],
+ "GB|Brighton & Hove Albion": [
+  50.82,
+  -0.14
+ ],
+ "ES|Barcelona": [
+  41.38,
+  2.18
+ ],
+ "ES|Atlético Madrid": [
+  40.42,
+  -3.7
+ ],
+ "ES|Real Madrid": [
+  40.42,
+  -3.7
+ ],
+ "DE|Borussia Dortmund": [
+  51.51,
+  7.47
+ ],
+ "DE|Bayern Munich": [
+  48.14,
+  11.58
+ ],
+ "DE|SC Freiburg": [
+  48,
+  7.85
+ ],
+ "PT|FC Porto": [
+  41.15,
+  -8.61
+ ],
+ "PT|Benfica": [
+  38.71,
+  -9.14
+ ],
+ "PT|Sporting CP": [
+  38.71,
+  -9.14
+ ],
+ "IT|Lazio": [
+  41.89,
+  12.48
+ ],
+ "IT|AS Roma": [
+  41.89,
+  12.48
+ ],
+ "IT|Internazionale": [
+  45.48,
+  9.12
+ ],
+ "NL|PSV Eindhoven": [
+  51.45,
+  5.45
+ ],
+ "NL|FC Twente": [
+  52.31,
+  6.69
+ ],
+ "NL|Ajax Amsterdam": [
+  52.37,
+  4.89
+ ],
+ "BE|Union St.-Gilloise": [
+  50.85,
+  4.35
+ ],
+ "BE|Club Brugge": [
+  51.21,
+  3.23
+ ],
+ "BE|Royal Charleroi SC": [
+  50.4,
+  4.44
+ ],
+ "SA|Al Hilal": [
+  24.64,
+  46.72
+ ],
+ "SA|Al Qadsiah": [
+  26.29,
+  50.2
+ ],
+ "SA|Al Nassr": [
+  24.64,
+  46.72
+ ],
+ "US|Nashville SC": [
+  36.13,
+  -86.77
+ ],
+ "US|Inter Miami CF": [
+  25.96,
+  -80.24
+ ],
+ "US|New England Revolution": [
+  42.09,
+  -71.26
+ ],
+ "TR|Galatasaray": [
+  41.01,
+  28.98
+ ],
+ "TR|Trabzonspor": [
+  41,
+  39.72
+ ],
+ "TR|Amed SFK": [
+  37.92,
+  40.24
+ ],
+ "MX|Guadalajara": [
+  20.68,
+  -103.34
+ ],
+ "MX|Cruz Azul": [
+  19.32,
+  -99.15
+ ],
+ "MX|América": [
+  19.32,
+  -99.15
+ ],
+ "BR|Flamengo": [
+  -22.91,
+  -43.23
+ ],
+ "BR|Palmeiras": [
+  -23.55,
+  -46.63
+ ],
+ "BR|Cruzeiro": [
+  -19.92,
+  -43.94
+ ],
+ "JP|FC Tokyo": [
+  35.68,
+  139.76
+ ],
+ "JP|Kashiwa Reysol": [
+  35.85,
+  139.98
+ ],
+ "JP|Machida Zelvia": [
+  35.55,
+  139.44
+ ],
+ "AU|Macarthur FC": [
+  -34.07,
+  150.8
+ ],
+ "AU|Wellington Phoenix": [
+  -41.29,
+  174.78
+ ],
+ "AU|Auckland FC": [
+  -36.85,
+  174.76
+ ],
+ "AR|Instituto (Córdoba)": [
+  -31.22,
+  -64.31
+ ],
+ "AR|Boca Juniors": [
+  -34.61,
+  -58.39
+ ],
+ "AR|Vélez Sarsfield": [
+  -34.63,
+  -58.48
+ ],
+ "DK|FC Midtjylland": [
+  56.14,
+  8.97
+ ],
+ "DK|F.C. København": [
+  55.68,
+  12.5
+ ],
+ "DK|Viborg FF": [
+  56.45,
+  9.41
+ ],
+ "GR|Panathinaikos": [
+  37.98,
+  23.73
+ ],
+ "GR|Olympiacos": [
+  37.94,
+  23.65
+ ],
+ "GR|AEK Athens": [
+  37.98,
+  23.73
+ ],
+ "AT|Rapid Vienna": [
+  48.21,
+  16.37
+ ],
+ "AT|RB Salzburg": [
+  47.8,
+  13.04
+ ],
+ "AT|LASK Linz": [
+  48.29,
+  14.28
+ ],
+ "SE|IK Sirius": [
+  59.86,
+  17.64
+ ],
+ "SE|Hammarby IF": [
+  59.29,
+  18.08
+ ],
+ "SE|Djurgården": [
+  59.33,
+  18.12
+ ],
+ "NO|Bodo/Glimt": [
+  67.28,
+  14.42
+ ],
+ "NO|Viking FK": [
+  58.97,
+  5.73
+ ],
+ "NO|Rosenborg": [
+  63.43,
+  10.42
+ ],
+ "RU|Zenit St Petersburg": [
+  59.96,
+  30.16
+ ],
+ "RU|Dinamo Moscow": [
+  55.79,
+  37.56
+ ],
+ "RU|Spartak Moscow": [
+  55.82,
+  37.44
+ ],
+ "CN|Dalian Yingbo": [
+  38.91,
+  121.61
+ ],
+ "CN|Chengdu Rongcheng": [
+  30.58,
+  104.2
+ ],
+ "CN|Beijing Guoan": [
+  39.91,
+  116.39
+ ],
+ "UY|Liverpool": [
+  -34.89,
+  -56.08
+ ],
+ "UY|Montevideo City Torque": [
+  -34.79,
+  -56.01
+ ],
+ "UY|Nacional": [
+  -34.91,
+  -56.19
+ ],
+ "NG|Rangers International": [
+  6.44,
+  7.52
+ ],
+ "NG|Rivers United FC": [
+  4.84,
+  6.86
+ ],
+ "NG|Shooting Stars SC": [
+  7.38,
+  3.94
+ ],
+ "PE|Sport Huancayo": [
+  -12.07,
+  -75.21
+ ],
+ "PE|Sporting Cristal": [
+  -12.05,
+  -77.04
+ ],
+ "PE|Alianza Lima": [
+  -12.07,
+  -77.03
+ ],
+ "ZA|Mamelodi Sundowns": [
+  -25.75,
+  28.19
+ ],
+ "ZA|Orlando Pirates": [
+  -26.2,
+  28.05
+ ],
+ "ZA|AmaZulu": [
+  -26.22,
+  27.71
+ ],
+ "PY|Club Olimpia": [
+  -25.28,
+  -57.63
+ ],
+ "PY|Nacional Asunción": [
+  -25.3,
+  -57.65
+ ],
+ "PY|Libertad": [
+  -25.28,
+  -57.63
+ ],
+ "CL|Colo Colo": [
+  -33.44,
+  -70.65
+ ],
+ "CL|Universidad de Chile": [
+  -33.44,
+  -70.65
+ ],
+ "CL|Universidad Católica": [
+  -33.44,
+  -70.64
+ ]
+}

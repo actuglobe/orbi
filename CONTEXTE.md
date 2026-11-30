@@ -62,6 +62,19 @@ Elle a été construite à partir de `oral/retours-prof.md` et `oral/entretiens-
 | Difficile de changer d'onglet sur ordinateur | Flèches ‹ ›, molette et glisser à la souris (onglets du panneau et barre de filtres) |
 | Publication GitHub qui échouait ou push refusé | Workflow en 2 étapes (collecte, puis publication), `checkout ref: main`, `git pull --rebase -X theirs` avant le push |
 
+### Corrections du 30/11/2026 (suite)
+
+| Problème | Correction |
+|---|---|
+| Good news pleines de rugby | Le vocabulaire sportif (victoire, exploit, champion, médaille, sacré, record) ne compte plus comme « bonne nouvelle ». Le sport est mieux reconnu (« les Bleus », tournoi, podium, qualifiés, ouvreur…) |
+| Bloquer « rugby » ne cachait pas tout | Bloquer un sport (rugby, foot, tennis, F1, basket, cyclisme, équitation, sport) cache tous les articles classés dans ce sport, même sans le mot |
+| Logos de clubs au centre du pays | **Top 3 de chaque championnat placé sur la ville du club** (géolocalisation OpenStreetMap / Nominatim, mémorisée dans `data/clubs-geo.json`). Le 1er est toujours visible, les 2e et 3e quand on zoome, avec une pastille de rang |
+| Gros points bleus à l'arrivée des flèches | Supprimés. **Vraie pointe de flèche** (« > ») dessinée à l'arrivée et orientée dans le sens du trajet. Tirets qui avancent sur toute la flèche, mouvement lent |
+| Économie : la liste de gauche ne montrait que les rachats | La liste montre d'abord **l'actu éco de tous les pays**, puis les rachats. Idem en Géopolitique : zones, puis l'actu de tous les pays |
+| Fiches pays | Enrichies (villes, régions, institutions, personnalités) et nettoyées des mots ambigus (réunion, Hollande, Valence, Porto, tigre…). Mots ambigus retirés aussi des catégories (parti, climat, culture, frappe, front, Sciences Po) |
+
+**Repérage des pays dans les titres (version finale du 30/11)** : la comparaison se fait sans accents ni majuscules (Pékin = PEKIN). Mais un nom collé à un autre par un tiret (Saint-Genès, Nord-Kivu, Nouvelle-Guinée) ou précédé de Saint/San/Port/New… ne compte pas. Les mots marqués `!` dans `aliases.json` exigent l'accent exact (tigré ≠ tigre, gênes ≠ gènes, bâle ≠ Bale). `_exclure` sépare les pays aux noms proches (Guinée / Guinée équatoriale, Soudan / Soudan du Sud, Congo / RD Congo, Irlande / Irlande du Nord, Dakar / rallye Dakar). Tests : 39 titres pièges sur 40 justes (seul « GENES » en capitales sans accent est volontairement ignoré), et 40 articles tirés au hasard sur 40 bien rattachés à leur pays.
+
 **Questions du jury préparées** : `oral/questions-jury-sources-et-couts.md` (sélection des sources, droits voisins, coûts à l'échelle, point mort).
 **Piste encore ouverte** : une liste de médias validée **par pays** pour la presse locale, adossée à des critères externes (JTI de RSF, classement RSF, CPPAP). Pas encore faite.
 

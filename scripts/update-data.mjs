@@ -66,7 +66,8 @@ const SPORTS_KW = {
   equitation: 'equitation cavalier* cavaliere* hippique* jumping saut d obstacles dressage prix de l arc hippisme turf',
   events: 'jeux olympiques jo paralympique* coupe du monde championnats du monde championnat du monde mondial de football mondial de rugby',
 };
-const SPORT_ANY_KW = 'sport sports sportif* sportive* match matchs championnat* medaille* athletisme handball natation ski biathlon boxe mma golf marathon selectionneur entraineur* finale* joueur* joueuse* equipe de france';
+// vocabulaire sportif « sans le nom du sport » (« les Bleus », « le tournoi », « qualifiés »…) pour bien écarter le sport des Good news
+const SPORT_ANY_KW = 'sport sports sportif* sportive* match matchs championnat* medaille* athletisme handball natation ski biathlon boxe mma golf marathon selectionneur entraineur* finale* joueur* joueuse* equipe-de-france les-bleus les-bleues tournoi* podium* qualifie* qualification* champion* championne* coupe ligue stade club clubs sacre* victoire-face victoire-contre defaite-face titre-mondial record-du-monde record-personnel competition* athlete* skieur* nageu* pilote* coureur* coureuse* olympique* jo-d-hiver mi-temps penalty buteur* gardien* attaquant* demi-de-melee ouvreur talonneur pilier* troisieme-ligne seconde-ligne';
 // Normalise un titre : minuscules, sans accents, apostrophes et ponctuation → espaces
 const plain = (t) => ' ' + norm(t).replace(/[’'`´-]/g, ' ').replace(/[^a-z0-9+ ]/g, ' ').replace(/\s+/g, ' ') + ' ';
 // Construit une expression : chaque entrée est un mot ou une expression de plusieurs mots
@@ -84,8 +85,9 @@ const split = (s) => { const multi = s.match(MULTI) || []; const rest = s.replac
 const TH = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, buildRx(split(v))]));
 const SPORTS = Object.fromEntries(Object.entries(SPORTS_KW).map(([k, v]) => [k, buildRx(split(v))]));
 const SPORT_ANY = buildRx(split(SPORT_ANY_KW));
-const POS = /record|succ[èe]s|r[ée]ussi|victoire|remporte|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|espoir|renaiss|r[ée]habilit|reboise|naissance|f[êe]te|c[ée]l[ée]br|h[ée]ro|g[ée]n[ée]reu|b[ée]n[ée]vol|exploit|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|m[ée]daille|champion|sacr[ée]|prim[ée]|bonne nouvelle|r[ée]introdu|(^|[^a-zà-ÿ])n[ée]e?s? (au|dans|en)/i;
-const NEG = /mort|tu[ée]s?\b|d[ée]c[èe]s|victime|bless|attaque|guerre|crise|drame|explos|incendie|accident|chute|effondr|menace|condamn|violen|inqui[ée]t|meurtre|\bviol|arrest|pol[ée]mique|scandale|catastroph|s[ée]isme|inondation|famine|[ée]pid[ée]mie|faillite|licenci|gr[èe]ve|terror|bombard|frappe|d[ée]faite|perd|recul|alerte|danger|disparu|enl[èe]v|otage|fraude|corruption|proc[èe]s|pire|tension|sanction|expuls|aucun|\bpas\b|\bfin aux?\b|[ée]chec|refus|rejet|suspen|d[ée]ficit|accus|plainte|interdi|braconn|abattu|maltrait|extinction|menac/i;
+// mots « bonne nouvelle » : SANS le vocabulaire sportif (victoire, exploit, champion, médaille, sacré, record…)
+const POS = /succ[èe]s|r[ée]ussi|sauv[ée]|sauvetage|gu[ée]ri|d[ée]couv|innov|inaugur|solidarit|\bpaix\b|lib[ée]r[ée]s?\b|progr[èe]s|laur[ée]at|r[ée]compens|espoir|renaiss|r[ée]habilit|reboise|naissance|g[ée]n[ée]reu|b[ée]n[ée]vol|premi[èe]re mondiale|r[ée]ouv|baisse du ch[ôo]mage|vaccin|biodiversit|prim[ée]|bonne nouvelle|r[ée]introdu|(^|[^a-zà-ÿ])n[ée]e?s? (au|dans|en)/i;
+const NEG = /arr[êe]t[ée]e?s?(?![a-zà-ÿ])|interpell|d[ée]couverte d.{1,3} corps|cadavre|mort|tu[ée]s?\b|d[ée]c[èe]s|victime|bless|attaque|guerre|crise|drame|explos|incendie|accident|chute|effondr|menace|condamn|violen|inqui[ée]t|meurtre|\bviol|arrest|pol[ée]mique|scandale|catastroph|s[ée]isme|inondation|famine|[ée]pid[ée]mie|faillite|licenci|gr[èe]ve|terror|bombard|frappe|d[ée]faite|perd|recul|alerte|danger|disparu|enl[èe]v|otage|fraude|corruption|proc[èe]s|pire|tension|sanction|expuls|aucun|\bpas\b|\bfin aux?\b|[ée]chec|refus|rejet|suspen|d[ée]ficit|accus|plainte|interdi|braconn|abattu|maltrait|extinction|menac/i;
 
 const ANIMAL_POS = /naissance|\bn[ée]e?s?\b|b[ée]b[ée]|sauv|r[ée]introdu|prot[ée]g|retour|en hausse|augment|d[ée]couv|adopt|soign|rel[âa]ch|lib[ée]r|record|nouvelle esp[èe]ce|r[ée]serve|refuge|magie|star|c[ée]l[ée]br|repeupl|observ[ée]|aper[çc]u|solidaire|bonne nouvelle/i;
 const NEG_EXTRA = /meurt|[ée]teint|euthanasi|abattu|tu[ée]s?\b|d[ée]c[ée]d|mortalit|empoisonn|massacr|chass/i;
@@ -97,7 +99,8 @@ function tag(t) {
   const g = Object.keys(TH).filter(k => TH[k].test(p));
   const sp = Object.keys(SPORTS).filter(k => SPORTS[k].test(p));
   // un article de sport ne compte pas aussi en environnement, culture… (« un océan de bonheur »)
-  if (sp.length || SPORT_ANY.test(p)) { g.push('sport'); for (const x of ['environnement', 'culture', 'sciences', 'sante', 'animaux', ...(STRONG_GEO.test(p) ? [] : ['geo'])]) { const k = g.indexOf(x); if (k >= 0) g.splice(k, 1); } }
+  // un score (« 40-34 », « 2-1 ») signale aussi du sport ; les années (« 2026-2027 ») ne comptent pas
+  if (sp.length || SPORT_ANY.test(p) || /(^|[^0-9])[0-9]{1,3} ?[-–] ?[0-9]{1,3}([^0-9]|$)/.test(t)) { g.push('sport'); for (const x of ['environnement', 'culture', 'sciences', 'sante', 'animaux', ...(STRONG_GEO.test(p) ? [] : ['geo'])]) { const k = g.indexOf(x); if (k >= 0) g.splice(k, 1); } }
   const bad = NEG.test(t);
   // bonne nouvelle : positive, pas négative, et pas du sport (le sport a son propre thème)
   // (et jamais un sujet militaire ou de conflit : « sous-marin nucléaire inauguré » n'est pas une bonne nouvelle)
@@ -262,9 +265,37 @@ const COUNTRY_RX = countries.filter(c => !['AQ', 'TF', 'CY-N', 'SO-S'].includes(
 const FR_REGIONAL = SRC.trusted.find(g => g.group.includes('régionale')).names.map(norm);
 // Mots qui désignent chaque pays (nom + habitants + capitale + lieux et personnalités : scripts/aliases.json)
 const ALIASES = J('scripts/aliases.json');
-const MENTION = Object.fromEntries(countries.map(c => [c.iso, buildRx([plain(c.name).trim(), ...(ALIASES[c.iso] || '').split(/\s+/).filter(Boolean)])]));
-const mentions = (iso, t) => MENTION[iso]?.test(plain(t));
-const countriesIn = (t) => { const p = plain(t); return countries.filter(c => !['AQ', 'TF', 'CY-N', 'SO-S'].includes(c.iso) && MENTION[c.iso].test(p)).map(c => c.iso).slice(0, 3); };
+// Repérage d'un pays dans un titre :
+//  • sans tenir compte des accents ni des majuscules (« Pékin » = « PEKIN » = « pekin ») ;
+//  • mais en vérifiant les mots AUTOUR : un nom collé à un autre par un tiret (« Saint-Genès », « Nord-Kivu »,
+//    « Nouvelle-Guinée ») ou précédé de Saint / San / Port / New… fait partie d'un nom composé et ne compte pas.
+const aplain = (t) => ' ' + String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`´]/g, ' ').replace(/[^a-z0-9\- ]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+const COMPOUND_BEFORE = '(?:saint|sainte|san|santa|sao|st|ste|port|fort|mont|bad|new|nouvelle|nouveau|north|south|east|west)[ -]';
+function buildRxAcc(entries) {
+  const alts = entries.map(e => {
+    const star = e.endsWith('*');
+    const w = aplain(star ? e.slice(0, -1) : e).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[ -]+/g, '[ -]');
+    return star ? `${w}[a-z0-9]*` : w;
+  });
+  return new RegExp(`(?<![a-z0-9-])(?<!${COMPOUND_BEFORE})(?:${alts.join('|')})(?![a-z0-9-])`);
+}
+// Mots terminés par « ! » dans aliases.json : l'accent change le sens (« Tigré » ≠ « tigre », « Gênes » ≠ « gènes »,
+// « Bâle » ≠ « Bale ») → ils doivent apparaître AVEC leur accent exact dans le titre.
+function buildRxExact(entries) {
+  if (!entries.length) return null;
+  const alts = entries.map(e => e.toLowerCase().normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/-/g, '[ -]'));
+  return new RegExp(`(?<![\\p{L}\\p{N}-])(?:${alts.join('|')})(?![\\p{L}\\p{N}-])`, 'u');
+}
+const EXCLUDE = Object.fromEntries(Object.entries(ALIASES._exclure || {}).map(([k, v]) => [k, new RegExp(v)]));
+const words = (iso) => (ALIASES[iso] || '').split(/\s+/).filter(Boolean);
+const MENTION = Object.fromEntries(countries.map(c => [c.iso, buildRxAcc([c.name, ...words(c.iso).filter(w => !w.endsWith('!'))])]));
+const MENTION_EXACT = Object.fromEntries(countries.map(c => [c.iso, buildRxExact(words(c.iso).filter(w => w.endsWith('!')).map(w => w.slice(0, -1)))]));
+const mentions = (iso, t) => {
+  const p = aplain(t);
+  const hit = MENTION[iso]?.test(p) || !!MENTION_EXACT[iso]?.test(String(t).toLowerCase().normalize('NFC'));
+  return hit && !EXCLUDE[iso]?.test(p);
+};
+const countriesIn = (t) => countries.filter(c => !['AQ', 'TF', 'CY-N', 'SO-S'].includes(c.iso) && mentions(c.iso, t)).map(c => c.iso).slice(0, 3);
 // L'article parle-t-il vraiment du pays ? Son TITRE doit citer le pays (ou ses habitants, sa capitale…).
 // Pour la France, la presse française parle de la France sans la nommer : on accepte si aucun autre pays n'est cité.
 const aboutCountry = (iso, t) => mentions(iso, t) || (iso === 'FR' && countriesIn(t).every(x => x === 'FR'));
@@ -336,7 +367,9 @@ const THEME_Q = {
   culture: ['musique OR concert OR album', 'cinéma OR film OR série', 'exposition OR musée OR "art contemporain"', 'théâtre OR littérature OR festival'],
   droit: ['justice OR tribunal OR procès', 'loi OR Conseil constitutionnel OR Cour suprême'],
   politique: ['élection OR gouvernement OR parlement'],
-  good: ['"bonne nouvelle" OR solidarité OR sauvetage', 'record OR inauguration OR première mondiale'],
+  good: ['"bonne nouvelle" OR solidarité OR sauvetage', 'inauguration OR "première mondiale" OR découverte'],
+  eco: ['économie OR croissance OR inflation', 'bourse OR entreprise OR rachat', 'emploi OR industrie OR commerce'],
+  geo: ['guerre OR conflit OR frappes', 'diplomatie OR sanctions OR cessez-le-feu'],
   animaux: ['animaux sauvés OR "espèce protégée" OR réintroduction', 'naissance zoo OR "bébé" animal OR refuge animaux', 'espèce menacée population hausse OR biodiversité retour'],
   sport: ['football', 'rugby', 'tennis', '"Formule 1" OR MotoGP', 'basket OR NBA', 'cyclisme', 'équitation OR hippisme OR jumping', '"Jeux olympiques" OR "Coupe du monde"'],
 };
@@ -373,6 +406,76 @@ const LEAGUES = {
   NO: ['nor.1', 'Eliteserien'], RU: ['rus.1', 'Premier Liga'], CN: ['chn.1', 'Super League chinoise'], ZA: ['rsa.1', 'Premiership'],
   NG: ['nga.1', 'NPFL'], UY: ['uru.1', 'Primera División'], PE: ['per.1', 'Liga 1'], CL: ['chi.1', 'Primera División'], PY: ['par.1', 'Primera División'],
 };
+// ---------- Placer les clubs du top 3 sur leur ville ----------
+// Ville connue pour les clubs dont le nom ne contient pas la ville ; sinon on la déduit du nom.
+// Localisation via OpenStreetMap (Nominatim, gratuit), mémorisée dans data/clubs-geo.json (une seule recherche par club).
+const CLUB_CITY = {
+  'paris saint-germain': 'Paris', 'paris fc': 'Paris', 'inter': 'Milan', 'ac milan': 'Milan', 'juventus': 'Turin', 'torino': 'Turin', 'napoli': 'Naples', 'roma': 'Rome', 'lazio': 'Rome',
+  'fiorentina': 'Florence', 'atalanta': 'Bergamo', 'bologna': 'Bologna', 'bayern': 'Munich', 'manchester': 'Manchester', 'arsenal': 'London', 'chelsea': 'London', 'tottenham': 'London',
+  'west ham': 'London', 'fulham': 'London', 'crystal palace': 'London', 'brentford': 'London', 'aston villa': 'Birmingham', 'wolverhampton': 'Wolverhampton', 'nottingham': 'Nottingham',
+  'everton': 'Liverpool', 'real sociedad': 'San Sebastián', 'athletic club': 'Bilbao', 'real betis': 'Seville', 'sevilla': 'Seville', 'atlético': 'Madrid', 'atletico': 'Madrid', 'real madrid': 'Madrid',
+  'barcelona': 'Barcelona', 'espanyol': 'Barcelona', 'benfica': 'Lisbon', 'sporting': 'Lisbon', 'psv': 'Eindhoven', 'ajax': 'Amsterdam', 'feyenoord': 'Rotterdam', 'az': 'Alkmaar',
+  'galatasaray': 'Istanbul', 'fenerbahce': 'Istanbul', 'besiktas': 'Istanbul', 'al hilal': 'Riyadh', 'al nassr': 'Riyadh', 'al ittihad': 'Jeddah', 'al ahli': 'Jeddah',
+  'celtic': 'Glasgow', 'rangers': 'Glasgow', 'flamengo': 'Rio de Janeiro', 'fluminense': 'Rio de Janeiro', 'botafogo': 'Rio de Janeiro', 'vasco': 'Rio de Janeiro',
+  'palmeiras': 'São Paulo', 'corinthians': 'São Paulo', 'boca juniors': 'Buenos Aires', 'river plate': 'Buenos Aires', 'olympique lyonnais': 'Lyon', 'lyon': 'Lyon', 'marseille': 'Marseille',
+  'lille': 'Lille', 'lens': 'Lens', 'rennes': 'Rennes', 'stade rennais': 'Rennes', 'brest': 'Brest', 'monaco': 'Monaco', 'nice': 'Nice', 'union st.-gilloise': 'Brussels', 'anderlecht': 'Brussels',
+  'club brugge': 'Bruges', 'rapid': 'Vienna', 'austria wien': 'Vienna', 'panathinaikos': 'Athens', 'aek': 'Athens', 'olympiacos': 'Piraeus', 'paok': 'Thessaloniki', 'bodo': 'Bodø',
+  'midtjylland': 'Herning', 'copenhagen': 'Copenhagen', 'zenit': 'Saint Petersburg', 'orlando pirates': 'Johannesburg', 'kaizer chiefs': 'Johannesburg', 'mamelodi': 'Pretoria',
+  'colo colo': 'Santiago', 'universidad de chile': 'Santiago', 'olimpia': 'Asunción', 'cerro porteño': 'Asunción', 'liverpool montevideo': 'Montevideo', 'peñarol': 'Montevideo', 'nacional': 'Montevideo',
+  'guadalajara': 'Guadalajara', 'chivas': 'Guadalajara', 'américa': 'Mexico City', 'cruz azul': 'Mexico City', 'pumas': 'Mexico City', 'tigres': 'Monterrey',
+};
+// Coordonnées exactes (stade / ville) pour les clubs que la recherche automatique place mal (homonymes) ou qui jouent
+// dans le championnat d'un autre pays (Wellington, Auckland en A-League australienne). Prioritaires sur tout le reste.
+const CLUB_COORDS = {
+  'internazionale': [45.48, 9.12], 'inter milan': [45.48, 9.12], 'ac milan': [45.48, 9.12], 'inter miami': [25.96, -80.24], 'new england': [42.09, -71.26],
+  'trabzonspor': [41.0, 39.72], 'cruzeiro': [-19.92, -43.94], 'atletico mineiro': [-19.92, -43.94], 'gremio': [-30.03, -51.22], 'BR:internacional': [-30.03, -51.22],
+  'BR:santos': [-23.96, -46.33], 'sao paulo': [-23.55, -46.63], 'corinthians': [-23.55, -46.47], 'BR:fortaleza': [-3.73, -38.52], 'BR:bahia': [-12.97, -38.5],
+  'vasco': [-22.89, -43.23], 'botafogo': [-22.89, -43.29], 'fluminense': [-22.91, -43.23], 'flamengo': [-22.91, -43.23], 'wellington phoenix': [-41.29, 174.78],
+  'auckland fc': [-36.85, 174.76], 'salzburg': [47.8, 13.04], 'sirius': [59.86, 17.64], 'hammarby': [59.29, 18.08], 'NO:viking': [58.97, 5.73],
+  'shooting stars': [7.38, 3.94], 'sporting cristal': [-12.05, -77.04], 'universitario': [-12.05, -77.04], 'PY:libertad': [-25.28, -57.63],
+  'lafc': [34.01, -118.28], 'los angeles fc': [34.01, -118.28], 'la galaxy': [33.86, -118.26], 'US:seattle': [47.6, -122.33], 'US:columbus': [39.96, -83.0],
+  'US:cincinnati': [39.1, -84.51], 'US:philadelphia': [39.83, -75.38], 'orlando city': [28.54, -81.39], 'new york city': [40.83, -73.93], 'red bull new york': [40.74, -74.15],
+  'chicago fire': [41.88, -87.63], 'atlanta united': [33.75, -84.4], 'toronto fc': [43.63, -79.42], 'cf montreal': [45.56, -73.55], 'CA:vancouver': [49.28, -123.11],
+  'US:charlotte': [35.23, -80.84], 'd.c. united': [38.87, -77.01], 'dc united': [38.87, -77.01], 'US:minnesota': [44.95, -93.17], 'sporting kansas': [39.12, -94.82],
+  'real salt lake': [40.58, -111.89], 'US:portland': [45.52, -122.69], 'austin fc': [30.39, -97.72], 'houston dynamo': [29.75, -95.35], 'fc dallas': [33.15, -96.84],
+  'colorado rapids': [39.81, -104.89], 'US:san jose': [37.35, -121.92], 'st. louis': [38.63, -90.21], 'US:san diego': [32.78, -117.12], 'US:nashville': [36.13, -86.77],
+  'rb leipzig': [51.35, 12.35], 'bayer leverkusen': [51.04, 7.0], 'eintracht frankfurt': [50.07, 8.65], 'vfb stuttgart': [48.79, 9.23],
+  'red star belgrade': [44.78, 20.46], 'shakhtar': [47.82, 37.8], 'dynamo kyiv': [50.43, 30.52],
+};
+const CLUB_WORDS =/\b(fc|cf|ac|as|sc|afc|cd|sd|ud|rcd|ca|club|de|del|la|real|stade|olympique|united|city|sporting|racing|rc|ogc|losc|sv|vfb|vfl|tsg|borussia|bayer|eintracht|1\.|fk|nk|if|bk|sk|aik|town|rovers|athletic|deportivo|hotspur|wanderers|albion|calcio|ss|us|esporte|clube|atletico|atlético|cr|cs)\b/gi;
+async function placeClubs(fb) {
+  const file = ROOT + 'data/clubs-geo.json';
+  let cache = {};
+  try { cache = J('data/clubs-geo.json'); } catch { }
+  let asked = 0;
+  for (const [iso, lg] of Object.entries(fb)) {
+    for (const row of lg.rows.slice(0, 3)) {
+      const key = iso + '|' + (row.full || row.team);
+      const nn = ' ' + norm(row.full || row.team).replace(/[^a-z0-9. ]/g, ' ') + ' ';
+      const exact = Object.entries(CLUB_COORDS).find(([k]) => { const [c, name] = k.includes(':') ? k.split(':') : [null, k]; return (!c || c === iso) && nn.includes(' ' + name + ' '); });
+      if (exact) cache[key] = exact[1]; // coordonnées exactes connues : prioritaires
+      if (!(key in cache) && asked < 200) {
+        const n = norm(row.full || row.team);
+        const known = Object.entries(CLUB_CITY).find(([k]) => (' ' + n + ' ').includes(' ' + norm(k) + ' '));
+        const guess = (row.full || row.team).replace(CLUB_WORDS, ' ').replace(/\s+/g, ' ').trim();
+        const tries = [known?.[1], guess, guess.split(' ')[0]].filter((v, i, a) => v && a.indexOf(v) === i);
+        cache[key] = null;
+        for (const t of tries) {
+          await sleep(1100); asked++; // règle d'usage de Nominatim : 1 requête par seconde
+          try {
+            const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=${iso.toLowerCase()}&q=${encodeURIComponent(t)}`, { headers: { 'User-Agent': 'OrbiMVP/2.0 (projet etudiant, github.com/actuglobe/orbi)' }, signal: AbortSignal.timeout(10000) });
+            const j = await r.json();
+            if (j[0]) { cache[key] = [Math.round(+j[0].lat * 100) / 100, Math.round(+j[0].lon * 100) / 100]; break; }
+          } catch { }
+        }
+      }
+      if (cache[key]) [row.lat, row.lng] = cache[key];
+    }
+  }
+  writeFileSync(file, JSON.stringify(cache, null, 1));
+  console.log(`Clubs placés : ${Object.values(cache).filter(Boolean).length}/${Object.keys(cache).length} (${asked} recherches)`);
+}
+
 console.log('Classements de foot…');
 const football = {};
 await pool(Object.entries(LEAGUES), 4, async ([iso, [code, label]]) => {
@@ -382,11 +485,12 @@ await pool(Object.entries(LEAGUES), 4, async ([iso, [code, label]]) => {
     const ch = JSON.parse(txt).children?.[0];
     const rows = (ch?.standings?.entries || []).map(e => {
       const st = Object.fromEntries((e.stats || []).map(s => [s.name, s.displayValue]));
-      return { r: +st.rank || 0, team: e.team.shortDisplayName || e.team.displayName, logo: e.team.logos?.[0]?.href || '', pj: st.gamesPlayed, v: st.wins, n: st.ties, d: st.losses, diff: st.pointDifferential, pts: st.points };
+      return { r: +st.rank || 0, team: e.team.shortDisplayName || e.team.displayName, full: e.team.displayName, logo: e.team.logos?.[0]?.href || '', pj: st.gamesPlayed, v: st.wins, n: st.ties, d: st.losses, diff: st.pointDifferential, pts: st.points };
     }).sort((a, b) => (a.r || 99) - (b.r || 99));
     if (rows.length) football[iso] = { league: label, group: /Conference|Group/.test(ch.name || '') ? ch.name : null, rows };
   } catch { }
 });
+await placeClubs(football);
 
 // =============================================================
 // 4. Actus des zones de tension et des rachats (médias reconnus uniquement)

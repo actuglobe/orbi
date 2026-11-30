@@ -52,9 +52,14 @@ function loadPrefs() {
 function savePrefs() { localStorage.setItem('orbi.prefs.v2', JSON.stringify(S.prefs)); }
 
 // ---------- Filtre personnel (mots bloqués, mode zen, centres d'intérêt) ----------
+// bloquer « rugby » cache aussi les articles de rugby qui ne contiennent pas le mot (« XV de France », « les Bleus »…)
+const SPORT_BLOCK = { rugby: 'rugby', foot: 'foot', football: 'foot', soccer: 'foot', tennis: 'tennis', f1: 'f1', 'formule 1': 'f1', basket: 'basket', nba: 'basket', cyclisme: 'cyclisme', velo: 'cyclisme', equitation: 'equitation', cheval: 'equitation', 'jeux olympiques': 'events', jo: 'events' };
 function visible(it) {
   const txt = norm(it.t + ' ' + (it.o || ''));
-  if (S.prefs.blocked.some(w => w && txt.includes(norm(w)))) return false;
+  const blocked = S.prefs.blocked.map(norm).filter(Boolean);
+  if (blocked.some(w => txt.includes(w))) return false;
+  if (blocked.includes('sport') && (it.g || []).includes('sport')) return false;
+  if (it.sp && blocked.some(w => SPORT_BLOCK[w] && it.sp.includes(SPORT_BLOCK[w]))) return false;
   const g = it.g || [];
   if (S.prefs.zen && (it.b || g.includes('geo'))) return false;
   if (g.includes('sport') && it.sp && !it.sp.some(s => S.prefs.sports.includes(s)) && g.length === 1) return false;
@@ -143,7 +148,7 @@ world
   .arcAltitudeAutoScale(0.55)
   .arcLabel((a) => `<div class="tip"><b>${esc(a.label)}</b>${a.sub ? `<div>${esc(a.sub)}</div>` : ''}</div>`)
   .onArcClick((a) => a.onClick && a.onClick())
-  .pathPoints('points').pathPointLat((p) => p[0]).pathPointLng((p) => p[1]).pathPointAlt(0.012)
+  .pathPoints('points').pathPointLat((p) => p[0]).pathPointLng((p) => p[1]).pathPointAlt(0.014)
   .pathColor((p) => p.color).pathStroke((p) => p.stroke)
   .pathDashLength((p) => p.dash ? 0.06 : 1).pathDashGap((p) => p.dash ? 0.04 : 0).pathDashAnimateTime(() => 0)
   .pathLabel((p) => `<div class="tip"><b>${esc(p.label)}</b></div>`)
@@ -190,10 +195,10 @@ function tooltip(f) {
 }
 
 // ---------- Badges HTML sur le globe ----------
-function badge({ emoji, img, label, cls = '', title, onClick }) {
+function badge({ emoji, img, label, cls = '', title, onClick, rank }) {
   const b = document.createElement('div');
   b.className = 'gbadge ' + cls + (img ? ' logo' : '');
-  b.innerHTML = (img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="e">${emoji}</span>`) + (label ? `<span class="lbl">${esc(label)}</span>` : '');
+  b.innerHTML = (img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="e">${emoji}</span>`) + (label ? `<span class="lbl">${esc(label)}</span>` : '') + (rank ? `<span class="rank">${rank}</span>` : '');
   if (title) b.title = title;
   b.addEventListener('click', (e) => { e.stopPropagation(); onClick && onClick(); });
   b.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -213,9 +218,15 @@ function applyLayers() {
     }
   }
   if (m === 'sport' && footOn() && (S.sub === 'all' || S.sub === 'foot')) {
+    // top 3 de chaque championnat, posé sur la ville du club (le 1er toujours visible, 2e et 3e quand on zoome)
     for (const [iso, fb] of Object.entries(S.daily?.football || {})) {
-      const f = S.byIso[iso], lead = fb.rows[0]; if (!f || !lead) continue;
-      html.push({ lat: f.properties.lat, lng: f.properties.lng, el: badge({ img: lead.logo, emoji: '⚽', title: `${fb.league} – 1er : ${lead.team}`, onClick: () => openCountry(iso) }) });
+      const f = S.byIso[iso]; if (!f) continue;
+      fb.rows.slice(0, 3).forEach((r, k) => {
+        const hasPos = r.lat != null;
+        if (!hasPos && k > 0) return; // sans position connue, seul le leader est affiché (au centre du pays)
+        html.push({ lat: hasPos ? r.lat : f.properties.lat, lng: hasPos ? r.lng : f.properties.lng,
+          el: badge({ img: r.logo, emoji: '⚽', cls: `club rk${k + 1}`, rank: k + 1, title: `${k + 1}${k ? 'e' : 'er'} de ${fb.league} : ${r.team} (${r.pts} pts)`, onClick: () => openCountry(iso) }) });
+      });
     }
     (S.transfers?.transfers || []).forEach((t, i) => arcs.push({
       from: [t.from.lat, t.from.lng], to: [t.to.lat, t.to.lng], label: `${t.player} · ${t.fee}`, sub: `${t.from.club} → ${t.to.club}`,
@@ -247,17 +258,31 @@ function applyLayers() {
     html.push({ lat: S.marker.lat, lng: S.marker.lng, el: badge({ emoji: S.marker.emoji, label: S.marker.label, cls: 'focus' }) });
     rings.push({ lat: S.marker.lat, lng: S.marker.lng, color: S.marker.color });
   }
-  // extrémités des flèches transfert / rachat : départ = petit point clair, arrivée = gros point foncé
-  const points = [];
+  // pointe de flèche « > » à l'arrivée de chaque flèche (transferts, rachats, offensives)
   for (const a of arcs) {
-    if (!a.endColor) continue;
     const dim = S.focusArc && S.focusArc !== a.ref;
-    points.push({ lat: a.from[0], lng: a.from[1], color: dim ? 'rgba(31,42,68,0.12)' : a.startColor, r: 0.55, alt: 0.015, label: a.fromLabel });
-    points.push({ lat: a.to[0], lng: a.to[1], color: dim ? 'rgba(31,42,68,0.15)' : a.endColor, r: 0.95, alt: 0.03, label: a.toLabel });
+    const color = dim ? 'rgba(31,42,68,0.15)' : (a.endColor || a.colors[1]);
+    paths.push({ points: arrowHead(a.from, a.to), color, stroke: S.focusArc === a.ref ? 3 : 2.2, dash: false, label: a.label, head: true });
   }
-  world.arcsData(arcs).pathsData(paths).ringsData(rings).htmlElementsData(html).pointsData(points);
+  world.arcsData(arcs).pathsData(paths).ringsData(rings).htmlElementsData(html).pointsData([]);
 }
 function setMarker(m) { S.marker = m; applyLayers(); }
+
+// Pointe de flèche : deux petits traits qui partent de l'arrivée, orientés dans le sens du trajet
+const RAD = Math.PI / 180;
+function arrowHead(from, to) {
+  const [la1, lo1, la2, lo2] = [to[0] * RAD, to[1] * RAD, from[0] * RAD, from[1] * RAD];
+  // distance du trajet (pour adapter la taille de la pointe) et cap de l'arrivée vers le départ
+  const dist = Math.acos(Math.min(1, Math.sin(la1) * Math.sin(la2) + Math.cos(la1) * Math.cos(la2) * Math.cos(lo2 - lo1)));
+  const back = Math.atan2(Math.sin(lo2 - lo1) * Math.cos(la2), Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(lo2 - lo1));
+  const d = Math.min(3, Math.max(0.7, dist / RAD * 0.14)) * RAD;
+  const pt = (brg) => {
+    const la = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(brg));
+    const lo = lo1 + Math.atan2(Math.sin(brg) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la));
+    return [la / RAD, lo / RAD];
+  };
+  return [pt(back - 28 * RAD), to, pt(back + 28 * RAD)];
+}
 const subOk = (it) => S.mode !== 'sport' || S.sub === 'all' || (it.sp || []).includes(S.sub);
 
 // ---------- Défilement horizontal à la souris (molette + glisser) ----------
@@ -523,9 +548,12 @@ function renderHighlights() {
       + themeFeed('good');
   } else if (m === 'geo') {
     h = [...S.geo.zones].sort((a, b) => b.severity - a.severity).map(z => item(S.geo.types[z.type].icon, z.name, ({ 3: '🔴 Gravité élevée', 2: '🟠 Gravité moyenne', 1: '🟡 À surveiller' }[z.severity]) + (z.status ? ' · ' + z.status : ''), `data-zone="${z.id}"`)).join('')
-      + `<p class="hl-intro" style="margin-top:10px;font-size:12px">Fiches sourcées, mises à jour le ${new Date(S.geo.updatedAt).toLocaleDateString('fr-FR')} · titres « en direct » mis à jour chaque jour.</p>`;
+      + `<p class="hl-intro" style="margin-top:10px;font-size:12px">Fiches sourcées, mises à jour le ${new Date(S.geo.updatedAt).toLocaleDateString('fr-FR')} · titres « en direct » mis à jour chaque jour.</p>`
+      + themeFeed('geo');
   } else if (m === 'eco') {
-    h = (S.deals?.deals || []).map(d => item('💼', `${d.buyer.name} → ${d.target.name}`, `${d.amount} · ${d.sector} · ${d.status}`, `data-deal="${d.id}"`)).join('') + themeFeed('eco');
+    // d'abord l'actu éco de tous les pays, puis les grands rachats
+    h = themeFeed('eco') + `<div class="hl-section">💼 Grands rachats 2026</div>`
+      + (S.deals?.deals || []).map(d => item('💼', `${d.buyer.name} → ${d.target.name}`, `${d.amount} · ${d.sector} · ${d.status}`, `data-deal="${d.id}"`)).join('');
   } else if (m === 'sport') {
     h = `<div class="subchips" style="margin:0 6px 6px">${['all', ...S.prefs.sports].map(s => `<button data-hsub="${s}" class="${S.sub === s ? 'on' : ''}">${s === 'all' ? 'Tous' : SPORTS[s]}</button>`).join('')}</div>`
       + themeFeed('sport');
@@ -542,9 +570,9 @@ function renderHighlights() {
   body.querySelectorAll('[data-country],[data-zone],[data-transfer],[data-deal]').forEach(b => b.addEventListener('click', () => { if (isMobile()) toggleHl(false); }));
 }
 function themeFeed(th) {
-  const items = (S.daily?.themes?.[th] || []).filter(visible).filter(subOk).slice(0, 15);
+  const items = (S.daily?.themes?.[th] || []).filter(visible).filter(subOk).slice(0, 20);
   if (!items.length) return `<div class="empty" style="margin:8px 6px">Rien pour le moment dans ce thème.</div>`;
-  return `<div class="hl-section">Dernières actus</div>` + items.map(i => `<a class="hl-item" href="${esc(i.u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
+  return `<div class="hl-section">📰 Dernières actus · tous pays</div>` + items.map(i => `<a class="hl-item" href="${esc(i.u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
     <span class="hl-ico">${i.iso?.[0] ? flagImg(i.iso[0]) : THEMES[th].icon}</span>
     <span class="hl-main"><div class="hl-title">${esc(cut(i.t, 110))}</div><div class="hl-sub">✔ ${esc(i.s)} · ${ago(i.d)}${i.n > 1 ? ` · confirmé par ${i.n} médias` : ''}</div></span></a>`).join('');
 }
