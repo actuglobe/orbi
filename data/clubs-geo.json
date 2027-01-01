@@ -417,5 +417,82 @@
  "AU|Melbourne City FC": [
   -37.81,
   144.96
+ ],
+ "US|Atlanta United FC": [
+  33.75,
+  -84.4
+ ],
+ "US|Charlotte FC": [
+  35.23,
+  -80.84
+ ],
+ "US|Chicago Fire FC": [
+  41.88,
+  -87.63
+ ],
+ "BR|Athletico Paranaense": [
+  -23.57,
+  -46.67
+ ],
+ "BR|Atlético-MG": [
+  -18.53,
+  -44.16
+ ],
+ "BR|Bahia": [
+  -12.97,
+  -38.5
+ ],
+ "AR|Argentinos Juniors": [
+  -34.6,
+  -58.47
+ ],
+ "AR|Atlético Tucumán": [
+  -34.63,
+  -58.53
+ ],
+ "AR|Banfield": [
+  -34.74,
+  -58.4
+ ],
+ "NO|SK Brann": [
+  64.49,
+  11.71
+ ],
+ "NO|Fredrikstad": [
+  59.19,
+  10.87
+ ],
+ "CL|Audax Italiano": [
+  -27.41,
+  -70.28
+ ],
+ "CL|Cobreloa": [
+  -41.46,
+  -72.93
+ ],
+ "CL|Cobresal": [
+  -30.59,
+  -71.2
+ ],
+ "UY|Albion FC": null,
+ "UY|Boston River": [
+  -34.89,
+  -56.06
+ ],
+ "UY|Central Español Fútbol Club": [
+  -34.83,
+  -56.18
+ ],
+ "PY|2 de Mayo": [
+  -24.58,
+  -56.07
+ ],
+ "PY|Cerro Porteño": [
+  -25.28,
+  -57.63
+ ],
+ "PY|Guaraní": [
+  -27.3,
+  -55.98
  ]
 }
